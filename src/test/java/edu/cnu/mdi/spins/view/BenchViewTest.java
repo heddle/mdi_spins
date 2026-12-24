@@ -1,0 +1,294 @@
+package edu.cnu.mdi.spins.view;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.awt.Point;
+import java.awt.event.MouseEvent;
+import java.lang.reflect.InvocationTargetException;
+
+import javax.swing.SwingUtilities;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import edu.cnu.mdi.container.BaseToolHandler;
+import edu.cnu.mdi.graphics.toolbar.BaseToolBar;
+import edu.cnu.mdi.graphics.toolbar.GestureContext;
+import edu.cnu.mdi.spins.model.SpinSystem;
+
+class BenchViewTest {
+
+    private static final double EPS = 1.0e-9;
+
+    private BenchView view;
+    private Bench bench;
+
+    @BeforeEach
+    void openView() throws Exception {
+        onEdt(() -> {
+            view = new BenchView();
+            view.container().setBounds(0, 0, 1000, 650);
+            view.container().setDirty(true);
+            bench = view.bench();
+        });
+    }
+
+    @Test
+    void itStartsWithTheSimplestExperiment() throws Exception {
+        onEdt(() -> {
+            assertEquals(4, bench.devices().size());
+            assertEquals(3, bench.wires().size());
+            assertEquals(0.5, at("Counter 1"), EPS);
+            assertEquals(0.5, at("Counter 2"), EPS);
+            assertFalse(view.container().canUndo());
+        });
+    }
+
+    @Test
+    void draggingFromAnOutputConnectsAndUndoes() throws Exception {
+        onEdt(() -> {
+            bench.clear();
+            DeviceItem counter = bench.place(Kind.COUNTER, 10, 3);
+            Point start = device("Gun").getFocusPoint(view.container());
+
+            drag(device("Gun"), output("Gun", Port.OUT), counter.getFocusPoint(view.container()));
+
+            assertEquals(1, bench.wires().size());
+            assertEquals(1, at("Counter 1"), EPS);
+            assertEquals(start, device("Gun").getFocusPoint(view.container()), "the gun should not move");
+
+            view.container().undo();
+            assertEquals(0, bench.wires().size());
+            view.container().redo();
+            assertEquals(1, bench.wires().size());
+        });
+    }
+
+    @Test
+    void draggingTheBodySnapsToTheGridAndUndoes() throws Exception {
+        onEdt(() -> {
+            DeviceItem analyzer = device("Analyzer 1");
+
+            drag(analyzer, pixel(8, 7), pixel(9.1, 3.8));
+            assertPosition(analyzer, 9, 4);
+            drag(analyzer, pixel(9, 4), pixel(-50, 90));
+            assertPosition(analyzer, 1, 12);
+
+            view.container().undo();
+            view.container().undo();
+            assertPosition(analyzer, 8, 7);
+            assertEquals(3, bench.wires().size());
+        });
+    }
+
+    @Test
+    void anotherWireFromAnOutputReplacesTheFirstInOneStep() throws Exception {
+        onEdt(() -> {
+            bench.connect(device("Analyzer 1"), Port.UP, device("Counter 2"));
+            assertEquals(3, bench.wires().size());
+            assertEquals(1, at("Counter 2"), EPS);
+
+            view.container().undo();
+            assertEquals(3, bench.wires().size());
+            assertEquals(0.5, at("Counter 1"), EPS);
+        });
+    }
+
+    @Test
+    void wiresCannotCloseALoopOrFeedTheGun() throws Exception {
+        onEdt(() -> {
+            DeviceItem a = bench.place(Kind.MAGNET, 5, 3);
+            DeviceItem b = bench.place(Kind.MAGNET, 10, 3);
+
+            assertNotNull(bench.connect(a, Port.OUT, b));
+            assertNull(bench.connect(b, Port.OUT, a));
+            assertNull(bench.connect(a, Port.OUT, a));
+            assertNull(bench.connect(b, Port.OUT, device("Gun")));
+        });
+    }
+
+    @Test
+    void deletingADeviceTakesItsWiresAndUndoBringsThemBack() throws Exception {
+        onEdt(() -> {
+            select(device("Analyzer 1"));
+            view.container().deleteSelectedItemsUndoably();
+            assertEquals(0, bench.wires().size());
+            assertEquals(1, bench.prediction().lost(), EPS);
+
+            view.container().undo();
+            assertEquals(3, bench.wires().size());
+            assertEquals(0.5, at("Counter 1"), EPS);
+        });
+    }
+
+    @Test
+    void aWireCanBeSelectedAndDeleted() throws Exception {
+        onEdt(() -> {
+            WireItem wire = bench.wires().get(0);
+            Point middle = pixel(5.45, 7);
+            assertEquals(wire, view.container().getItemAtPoint(middle));
+
+            view.container().getConnectionLayer().selectItem(wire, true);
+            view.container().deleteSelectedItemsUndoably();
+            assertEquals(2, bench.wires().size());
+
+            view.container().undo();
+            assertEquals(3, bench.wires().size());
+        });
+    }
+
+    @Test
+    void theGunCannotBeDeletedAndClearCanBeUndone() throws Exception {
+        onEdt(() -> {
+            bench.clear();
+            assertEquals(1, bench.devices().size());
+            assertEquals(Kind.GUN, bench.devices().get(0).kind());
+
+            view.container().undo();
+            assertEquals(4, bench.devices().size());
+            assertEquals(3, bench.wires().size());
+        });
+    }
+
+    @Test
+    void changingTheAtomKeepsTheMiddleWireForLater() throws Exception {
+        onEdt(() -> {
+            bench.setSystem(SpinSystem.SPIN_ONE);
+            assertEquals(1 / 3.0, at("Counter 1"), EPS);
+            assertEquals(1 / 3.0, at("Counter 2"), EPS);
+            bench.connect(device("Analyzer 1"), Port.MIDDLE, bench.place(Kind.COUNTER, 13.5, 7));
+            assertEquals(1 / 3.0, at("Counter 3"), EPS);
+
+            bench.setSystem(SpinSystem.SPIN_HALF);
+            assertEquals(3, bench.wires().size());
+            assertEquals(0.5, at("Counter 2"), EPS);
+
+            view.container().undo();
+            assertEquals(SpinSystem.SPIN_ONE, bench.system());
+            assertEquals(4, bench.wires().size());
+        });
+    }
+
+    @Test
+    void thePanelChangesTheSelectedDevice() throws Exception {
+        onEdt(() -> {
+            SettingsPanel panel = view.settings();
+            select(device("Gun"));
+            panel.source.setSelectedItem(Source.UP);
+            assertEquals(1, at("Counter 1"), EPS);
+
+            select(device("Analyzer 1"));
+            panel.axis.setSelectedItem("X");
+            assertEquals(0.5, at("Counter 1"), EPS);
+            panel.theta.setValue(60.0);
+            assertEquals(0.75, at("Counter 1"), EPS);
+            assertEquals("Other", panel.axis.getSelectedItem());
+
+            view.container().undo();
+            assertEquals("X", device("Analyzer 1").settings().axis());
+            assertEquals("X", panel.axis.getSelectedItem());
+        });
+    }
+
+    @Test
+    void aSweepOfTheSliderIsOneEdit() throws Exception {
+        onEdt(() -> {
+            DeviceItem magnet = bench.place(Kind.MAGNET, 5, 3);
+            SettingsPanel panel = view.settings();
+
+            panel.slider.setValueIsAdjusting(true);
+            panel.slider.setValue(200);
+            panel.slider.setValue(300);
+            assertEquals(300, magnet.settings().turn(), EPS);
+            panel.slider.setValueIsAdjusting(false);
+
+            view.container().undo();
+            assertEquals(90, magnet.settings().turn(), EPS);
+            assertEquals(5, bench.devices().size());
+        });
+    }
+
+    /** An interferometer with a magnet in one arm, and then one that cannot work. */
+    @Test
+    void anInterferometerWorksUntilItsBeamsOverlap() throws Exception {
+        onEdt(() -> {
+            bench.clear();
+            DeviceItem gun = device("Gun");
+            bench.change(gun, gun.settings().from(Source.UP).along("X"));
+            DeviceItem split = bench.place(Kind.ANALYZER, 6, 7);
+            DeviceItem magnet = bench.place(Kind.MAGNET, 9, 9);
+            DeviceItem end = bench.place(Kind.ANALYZER, 12, 7);
+            DeviceItem plus = bench.place(Kind.COUNTER, 16, 9);
+            bench.change(end, end.settings().along("X"));
+            bench.change(magnet, magnet.settings().turning(360));
+            bench.connect(gun, Port.OUT, split);
+            bench.connect(split, Port.UP, magnet);
+            bench.connect(magnet, Port.OUT, end);
+            bench.connect(split, Port.DOWN, end);
+            bench.connect(end, Port.UP, plus);
+            assertEquals(0, at("Counter 1"), EPS);
+            bench.change(magnet, magnet.settings().turning(720));
+            assertEquals(1, at("Counter 1"), EPS);
+            bench.change(split, split.settings().watching(true));
+            assertEquals(0.5, at("Counter 1"), EPS);
+            bench.change(split, split.settings().watching(false));
+
+            bench.change(magnet, magnet.settings().along("X").turning(90));
+            assertNull(bench.prediction());
+            assertTrue(bench.problem().contains("Analyzer 2"));
+            assertTrue(Double.isNaN(bench.probability(plus)));
+        });
+    }
+
+    // ----------------------------------------------------------------- helpers
+
+    private DeviceItem device(String name) {
+        return bench.devices().stream().filter(d -> d.getDisplayName().equals(name)).findFirst().orElseThrow();
+    }
+
+    private double at(String counter) {
+        return bench.probability(device(counter));
+    }
+
+    private void select(DeviceItem item) {
+        view.container().selectAllItems(false);
+        item.getLayer().selectItem(item, true);
+    }
+
+    private Point pixel(double x, double y) {
+        Point point = new Point();
+        view.container().worldToLocal(point, x, y);
+        return point;
+    }
+
+    private Point output(String device, Port port) {
+        return device(device).output(view.container(), port);
+    }
+
+    private static void assertPosition(DeviceItem item, double x, double y) {
+        assertEquals(x, item.getFocus().x, EPS, "x");
+        assertEquals(y, item.getFocus().y, EPS, "y");
+    }
+
+    private void drag(DeviceItem item, Point from, Point to) {
+        BaseToolHandler handler = new BaseToolHandler(view.container());
+        BaseToolBar bar = new BaseToolBar(view.container().getComponent(), handler, 0L);
+        handler.beginDragObject(context(bar, item, from, MouseEvent.MOUSE_PRESSED));
+        handler.dragObjectBy(context(bar, item, to, MouseEvent.MOUSE_DRAGGED), to.x - from.x, to.y - from.y);
+        handler.endDragObject(context(bar, item, to, MouseEvent.MOUSE_RELEASED));
+    }
+
+    private GestureContext context(BaseToolBar bar, DeviceItem item, Point at, int id) {
+        MouseEvent event = new MouseEvent(view.container().getComponent(), id, 0, MouseEvent.BUTTON1_DOWN_MASK,
+                at.x, at.y, 1, false, MouseEvent.BUTTON1);
+        return new GestureContext(bar, view.container().getComponent(), item, at, event);
+    }
+
+    private static void onEdt(Runnable action) throws InterruptedException, InvocationTargetException {
+        SwingUtilities.invokeAndWait(action);
+    }
+}

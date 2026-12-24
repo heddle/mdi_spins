@@ -1,0 +1,234 @@
+package edu.cnu.mdi.spins.view;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import javax.swing.undo.AbstractUndoableEdit;
+import javax.swing.undo.CompoundEdit;
+
+import edu.cnu.mdi.container.BaseContainer;
+import edu.cnu.mdi.item.AItem;
+import edu.cnu.mdi.item.ItemChangeType;
+import edu.cnu.mdi.item.ItemState;
+import edu.cnu.mdi.item.Layer;
+import edu.cnu.mdi.spins.model.Engine;
+import edu.cnu.mdi.spins.model.Experiment;
+import edu.cnu.mdi.spins.model.ExperimentException;
+import edu.cnu.mdi.spins.model.Prediction;
+import edu.cnu.mdi.spins.model.SpinSystem;
+import edu.cnu.mdi.undo.ItemEdits;
+
+/**
+ * The devices and wires on the bench. The items themselves are the only record
+ * of them, and the experiment is worked out from the items, so undo, redo and
+ * delete need no bookkeeping. Every change made here can be undone.
+ */
+final class Bench {
+
+    private final BaseContainer container;
+    private final Layer devices;
+    private final Layer wires;
+    private final Runnable changed;
+
+    private SpinSystem system = SpinSystem.SPIN_HALF;
+    private Prediction prediction;
+    private String problem;
+
+    /** @param changed told after every change */
+    Bench(BaseContainer container, Layer devices, Runnable changed) {
+        this.container = container;
+        this.devices = devices;
+        this.wires = container.getConnectionLayer();
+        this.changed = changed;
+        devices.addItemChangeListener((layer, item, type) -> update());
+        wires.addItemChangeListener((layer, item, type) -> update());
+    }
+
+    SpinSystem system() {
+        return system;
+    }
+
+    List<DeviceItem> devices() {
+        List<DeviceItem> found = new ArrayList<>();
+        for (AItem item : devices.getAllItems()) {
+            // An item announces itself before its constructor has given it a position.
+            if (item instanceof DeviceItem device && device.getFocus() != null) {
+                found.add(device);
+            }
+        }
+        return found;
+    }
+
+    /** The wires in use, leaving out hidden ones. */
+    List<WireItem> wires() {
+        return attached().stream().filter(WireItem::isVisible).toList();
+    }
+
+    private List<WireItem> attached() {
+        List<WireItem> found = new ArrayList<>();
+        for (AItem item : wires.getAllItems()) {
+            if (item instanceof WireItem wire && wire.isAttached()) {
+                found.add(wire);
+            }
+        }
+        return found;
+    }
+
+    // ---------------------------------------------------------------- changes
+
+    DeviceItem place(Kind kind, double x, double y) {
+        DeviceItem item = new DeviceItem(devices, this, kind, freeName(kind), x, y);
+        container.recordEdit(ItemEdits.created("Place " + kind.label, container, item));
+        container.selectAllItems(false);
+        devices.selectItem(item, true);
+        update();
+        return item;
+    }
+
+    private String freeName(Kind kind) {
+        if (kind == Kind.GUN) {
+            return kind.label;
+        }
+        Set<String> taken = new HashSet<>();
+        devices().forEach(d -> taken.add(d.getDisplayName()));
+        int number = 1;
+        while (taken.contains(kind.label + " " + number)) {
+            number++;
+        }
+        return kind.label + " " + number;
+    }
+
+    /** Whether a wire may run between two devices without feeding a gun or closing a loop. */
+    boolean canConnect(DeviceItem from, DeviceItem to) {
+        return to.kind() != Kind.GUN && !reaches(to, from);
+    }
+
+    private boolean reaches(DeviceItem start, DeviceItem end) {
+        return start == end || attached().stream()
+                .anyMatch(wire -> wire.from() == start && reaches(wire.to(), end));
+    }
+
+    /**
+     * Connects an output to a device, in place of any wire already on that output.
+     *
+     * @return the wire, or {@code null} if it is not allowed
+     */
+    WireItem connect(DeviceItem from, Port port, DeviceItem to) {
+        if (!canConnect(from, to)) {
+            return null;
+        }
+        List<WireItem> old = attached().stream()
+                .filter(wire -> wire.from() == from && wire.port() == port).toList();
+        if (old.stream().anyMatch(wire -> wire.to() == to)) {
+            return old.get(0);
+        }
+        CompoundEdit edit = new CompoundEdit();
+        if (!old.isEmpty()) {
+            edit.addEdit(ItemEdits.delete(container, old));
+        }
+        WireItem wire = new WireItem(wires, from, port, to);
+        edit.addEdit(ItemEdits.created("Connect", container, wire));
+        edit.end();
+        container.recordEdit(edit);
+        update();
+        return wire;
+    }
+
+    /** Changes a device's settings. */
+    void change(DeviceItem item, Settings settings) {
+        ItemState before = item.captureState();
+        item.setSettings(settings);
+        recordChange(item, before);
+    }
+
+    /** Records a change of settings that has already been made. */
+    void recordChange(DeviceItem item, ItemState before) {
+        container.recordEdit(ItemEdits.changedStates("Change " + item.getDisplayName(), container,
+                List.of(item), Collections.singletonList(before), ItemChangeType.MODIFIED));
+        update();
+    }
+
+    /** Changes the kind of atom. Wires from the middle output are hidden for spin 1/2. */
+    void setSystem(SpinSystem next) {
+        SpinSystem previous = system;
+        if (next == previous) {
+            return;
+        }
+        system = next;
+        container.recordEdit(new AbstractUndoableEdit() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void undo() {
+                super.undo();
+                system = previous;
+                update();
+            }
+
+            @Override
+            public void redo() {
+                super.redo();
+                system = next;
+                update();
+            }
+
+            @Override
+            public String getPresentationName() {
+                return "Change Atom";
+            }
+        });
+        update();
+    }
+
+    /** Takes everything off the bench except the gun. */
+    void clear() {
+        container.selectAllItems(true);
+        container.deleteSelectedItemsUndoably();
+        container.selectAllItems(false);
+        update();
+    }
+
+    // ------------------------------------------------------------- experiment
+
+    Experiment experiment() {
+        return new Experiment(system,
+                devices().stream().map(DeviceItem::device).toList(),
+                wires().stream().map(wire -> new Experiment.Connection(wire.from().getDisplayName(),
+                        wire.from().ports().indexOf(wire.port()), wire.to().getDisplayName())).toList());
+    }
+
+    /** Works out the probabilities again and passes the news on. */
+    void update() {
+        prediction = null;
+        problem = null;
+        // There is no gun yet while the first devices are being set out.
+        if (devices().stream().anyMatch(d -> d.kind() == Kind.GUN)) {
+            try {
+                prediction = Engine.solve(experiment());
+            } catch (ExperimentException e) {
+                problem = e.getMessage();
+            }
+        }
+        changed.run();
+        container.refresh();
+    }
+
+    /** The current probabilities, or {@code null} if the experiment has a problem. */
+    Prediction prediction() {
+        return prediction;
+    }
+
+    /** Why there are no probabilities, or {@code null}. */
+    String problem() {
+        return problem;
+    }
+
+    /** A counter's share of the atoms, or NaN if there is none to show. */
+    double probability(DeviceItem item) {
+        return prediction == null || item.kind() != Kind.COUNTER ? Double.NaN
+                : prediction.at(item.getDisplayName());
+    }
+}

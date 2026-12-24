@@ -1,0 +1,253 @@
+package edu.cnu.mdi.spins.view;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Path2D;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
+import java.util.List;
+
+import edu.cnu.mdi.container.IContainer;
+import edu.cnu.mdi.item.ItemModification;
+import edu.cnu.mdi.item.Layer;
+import edu.cnu.mdi.item.PathBasedItem;
+import edu.cnu.mdi.spins.model.Device;
+
+/**
+ * A device on the bench. Dragging its body moves it; dragging from one of its
+ * outputs draws a wire to another device.
+ */
+final class DeviceItem extends PathBasedItem {
+
+    /** Devices sit on a grid this fine. */
+    static final double GRID = 0.5;
+    private static final double PORT_RADIUS = 0.3;
+
+    private final Bench bench;
+    private final Kind kind;
+    private Settings settings = Settings.DEFAULT;
+    /** The output a wire is being drawn from, or {@code null}. */
+    private Port wiring;
+
+    DeviceItem(Layer layer, Bench bench, Kind kind, String name, double x, double y) {
+        super(layer);
+        this.bench = bench;
+        this.kind = kind;
+        setDisplayName(name);
+        setLocked(false);
+        setDraggable(true);
+        setRotatable(false);
+        setResizable(false);
+        // There is always exactly one gun.
+        setDeletable(kind != Kind.GUN);
+        setConnectable(false);
+        setRightClickable(false);
+        setDoubleClickable(kind.hasAxis());
+        setStyleEditable(false);
+        setFillFocus(false);
+        place(x, y);
+    }
+
+    Kind kind() {
+        return kind;
+    }
+
+    Settings settings() {
+        return settings;
+    }
+
+    /** Changes the settings without recording an edit; see {@link Bench#change}. */
+    void setSettings(Settings settings) {
+        this.settings = settings;
+        setDirty(true);
+    }
+
+    List<Port> ports() {
+        return Port.of(kind, bench.system());
+    }
+
+    /** This device as the engine sees it. */
+    Device device() {
+        String id = getDisplayName();
+        return switch (kind) {
+            case GUN -> new Device.Gun(id, settings.source().state(bench.system(), settings.direction()));
+            case ANALYZER -> new Device.Analyzer(id, settings.direction(), settings.watched());
+            case MAGNET -> new Device.Magnet(id, settings.direction(), Math.toRadians(settings.turn()));
+            case COUNTER -> new Device.Counter(id);
+        };
+    }
+
+    private void place(double x, double y) {
+        x = snap(x, BenchView.WORLD.getMinX() + kind.width / 2, BenchView.WORLD.getMaxX() - kind.width / 2);
+        y = snap(y, BenchView.WORLD.getMinY() + 1, BenchView.WORLD.getMaxY() - 1);
+        _path = new Path2D.Double(
+                new Rectangle2D.Double(x - kind.width / 2, y - kind.height / 2, kind.width, kind.height));
+        _focus = new Point2D.Double(x, y);
+        setDirty(true);
+    }
+
+    private static double snap(double value, double min, double max) {
+        double low = Math.ceil(min / GRID);
+        double high = Math.floor(max / GRID);
+        return GRID * Math.max(low, Math.min(high, Math.round(value / GRID)));
+    }
+
+    // ------------------------------------------------------------------ ports
+
+    Point input(IContainer container) {
+        return pixel(container, _focus.x - kind.width / 2, _focus.y);
+    }
+
+    Point output(IContainer container, Port port) {
+        Point2D.Double p = outputPoint(port);
+        return pixel(container, p.x, p.y);
+    }
+
+    private Point2D.Double outputPoint(Port port) {
+        // Three outputs divide the side in three and two divide it in two.
+        double offset = port.side * kind.height / (ports().size() == 3 ? 3 : 4);
+        return new Point2D.Double(_focus.x + kind.width / 2, _focus.y + offset);
+    }
+
+    private static Point pixel(IContainer container, double x, double y) {
+        Point p = new Point();
+        container.worldToLocal(p, x, y);
+        return p;
+    }
+
+    private Port portAt(IContainer container, Point screen) {
+        Point2D.Double world = new Point2D.Double();
+        container.localToWorld(screen, world);
+        Port nearest = null;
+        double distance = PORT_RADIUS;
+        for (Port port : ports()) {
+            double d = world.distance(outputPoint(port));
+            if (d <= distance) {
+                distance = d;
+                nearest = port;
+            }
+        }
+        return nearest;
+    }
+
+    // --------------------------------------------------------------- gestures
+
+    @Override
+    public void startModification() {
+        super.startModification();
+        wiring = portAt(_modification.getContainer(), _modification.getStartMousePoint());
+        if (wiring != null) {
+            // Not a drag, so that other selected devices stay where they are.
+            _modification.setType(ItemModification.ModificationType.ROTATE);
+        }
+    }
+
+    @Override
+    public void modify() {
+        if (wiring == null) {
+            Point2D.Double start = _modification.getStartFocus();
+            Point2D.Double from = _modification.getStartWorldPoint();
+            Point2D.Double to = _modification.getCurrentWorldPoint();
+            place(start.x + to.x - from.x, start.y + to.y - from.y);
+        }
+        _modification.getContainer().refresh();
+    }
+
+    @Override
+    public void stopModification() {
+        if (wiring == null) {
+            super.stopModification();
+            return;
+        }
+        Port port = wiring;
+        DeviceItem target = target();
+        wiring = null;
+        _modification = null;
+        if (target != null) {
+            bench.connect(this, port, target);
+        }
+    }
+
+    private DeviceItem target() {
+        return _modification.getContainer().getItemAtPoint(_modification.getCurrentMousePoint())
+                instanceof DeviceItem device ? device : null;
+    }
+
+    /** Steps through X, Y and Z. */
+    @Override
+    public void doubleClicked(MouseEvent event) {
+        bench.change(this, settings.along(switch (settings.axis()) {
+            case "X" -> "Y";
+            case "Y" -> "Z";
+            default -> "X";
+        }));
+    }
+
+    // ------------------------------------------------------------------- undo
+
+    @Override
+    protected Object captureExtra() {
+        return settings;
+    }
+
+    @Override
+    protected void restoreExtra(Object extra) {
+        settings = (Settings) extra;
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    @Override
+    public void drawItem(Graphics2D original, IContainer container) {
+        Graphics2D g = (Graphics2D) original.create();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Rectangle r = getBounds(container);
+            DeviceArt.draw(g, r, kind, settings, ports(), bench.probability(this));
+            if (kind != Kind.GUN) {
+                DeviceArt.drawName(g, r, getDisplayName());
+            }
+            if (isSelected()) {
+                g.setColor(DeviceArt.SELECTED);
+                g.setStroke(new BasicStroke(2.5f));
+                g.drawRoundRect(r.x - 5, r.y - 5, r.width + 10, r.height + 10, 12, 12);
+            }
+            if (wiring != null) {
+                DeviceItem target = target();
+                g.setColor(target == null ? Color.GRAY
+                        : bench.canConnect(this, target) ? DeviceArt.ALLOWED : DeviceArt.REFUSED);
+                g.setStroke(new BasicStroke(3f));
+                g.draw(WireItem.curve(output(container, wiring), _modification.getCurrentMousePoint()));
+            }
+        } finally {
+            g.dispose();
+        }
+    }
+
+    /** Selection is shown by an outline, and there is nothing to resize. */
+    @Override
+    public Point[] getSelectionPoints(IContainer container) {
+        return new Point[0];
+    }
+
+    @Override
+    public boolean contains(IContainer container, Point point) {
+        return super.contains(container, point) || portAt(container, point) != null;
+    }
+
+    @Override
+    public void getFeedbackStrings(IContainer container, Point screen, Point2D.Double world, List<String> feedback) {
+        if (contains(container, screen)) {
+            feedback.add(getDisplayName());
+            if (portAt(container, screen) != null) {
+                feedback.add("Drag from here to another device to connect them");
+            }
+        }
+    }
+}
