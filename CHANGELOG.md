@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-24
+
 - An information page for each view: how to use it, how to read it and the physics
   behind it. Click the **i** button.
 
