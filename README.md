@@ -9,7 +9,24 @@ Build an experiment from analyzers, magnets and counters, send atoms through it
 one at a time or by the thousand, and compare the counts with theory. Ten labs
 lead from splitting a beam to joining spin-1 beams.
 
-## Run it
+## Run the prebuilt download
+
+[Download the latest runnable ZIP](https://github.com/heddle/mdi_spins/releases/latest/download/mdi_spins-runnable.zip) · [Release notes](https://github.com/heddle/mdi_spins/releases/latest).
+
+With Java 17 or newer installed, extract the entire ZIP, open a terminal in the
+extracted folder, and run:
+
+```bash
+java -jar mdi_spins.jar
+```
+
+Keep the bundled `lib` folder next to the JAR. No Maven build is required.
+
+Before publication, the release workflow smoke-tests the runnable ZIP on Linux,
+Windows, Intel macOS, and Apple Silicon macOS with Java 17, launching it without
+Maven.
+
+## Build from source
 
 You need Java 17 or later and Maven.
 
@@ -133,6 +150,13 @@ and saves screenshots in `target/`:
 ```bash
 mvn test-compile exec:java -Dexec.mainClass=edu.cnu.mdi.spins.view.DesktopSmoke -Dexec.classpathScope=test
 ```
+
+## Release
+
+Set the version in `pom.xml` and push a matching tag, such as `v0.1.0`. The
+**Publish release** workflow builds the ZIP, checks it on all four desktops and
+then publishes it. Running the workflow by hand without a tag rehearses all of
+that except publishing.
 
 ## Credits and license
 

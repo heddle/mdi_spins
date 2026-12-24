@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
+First release.
+
 - The physics engine: spin 1/2 and spin 1, with analyzers, magnets and counters
   in any loop-free arrangement, exact probabilities, and sampling of single atoms.
 - The bench: place, move and connect devices, change their settings, and see the
@@ -11,3 +15,4 @@
 - Save and open experiments, and ten labs with notes. Opening can be undone.
 - A Bloch sphere in 3D shows the spin of the atoms at any device or wire, for
   spin 1/2.
+- A runnable ZIP that needs Java 17 or later and no build.
