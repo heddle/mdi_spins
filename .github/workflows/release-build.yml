@@ -19,7 +19,7 @@ env:
 permissions:
   contents: read
 
-# Java comes from Amazon Corretto. The Temurin download service was offline for a
+# Java comes from Amazon Corretto and Azul Zulu. The Temurin download service was offline for a
 # security incident when this workflow was written.
 jobs:
   build:
@@ -126,9 +126,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
-          distribution: corretto
+          distribution: zulu
           architecture: ${{ matrix.architecture }}
-          java-version: '17'
+          # Newer updates of Java 17 can stall on the hosted Intel Mac while
+          # opening the first window.
+          java-version: '17.0.12'
       - name: Download runnable ZIP
         uses: actions/download-artifact@v8
         with:
