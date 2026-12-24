@@ -244,6 +244,67 @@ class BenchViewTest {
         });
     }
 
+    @Test
+    void atomsAreCountedUntilTheExperimentChanges() throws Exception {
+        onEdt(() -> {
+            bench.send(1000);
+            assertEquals(1000, bench.tally().sent());
+            assertEquals(1000, bench.tally().count("Counter 1") + bench.tally().count("Counter 2"));
+
+            // Moving a device changes nothing that matters.
+            drag(device("Analyzer 1"), pixel(8, 7), pixel(8, 5));
+            assertEquals(1000, bench.tally().sent());
+
+            select(device("Gun"));
+            view.settings().source.setSelectedItem(Source.UNKNOWN_1);
+            assertEquals(0, bench.tally().sent());
+        });
+    }
+
+    @Test
+    void aWatchedAnalyzerShowsWhereTheLastAtomWent() throws Exception {
+        onEdt(() -> {
+            DeviceItem analyzer = device("Analyzer 1");
+            bench.send(1);
+            assertNull(bench.lastSeen(analyzer));
+
+            bench.change(analyzer, analyzer.settings().watching(true));
+            bench.send(1);
+            Port seen = bench.lastSeen(analyzer);
+            assertEquals(1, bench.tally().count(seen == Port.UP ? "Counter 1" : "Counter 2"));
+        });
+    }
+
+    @Test
+    void theFringePlotKeepsMeasurementsWhileOnlyItsMagnetTurns() throws Exception {
+        onEdt(() -> {
+            FringeView plot = view.createFringeView();
+            assertFalse(plot.measure.isEnabled());
+            assertTrue(plot.note.getText().contains("magnet"));
+
+            DeviceItem magnet = bench.place(Kind.MAGNET, 5, 5);
+            bench.connect(device("Gun"), Port.OUT, magnet);
+            bench.connect(magnet, Port.OUT, device("Analyzer 1"));
+            assertEquals(145, plot.points()[0]);
+            plot.measure();
+            assertEquals(37, plot.points()[1]);
+
+            bench.change(magnet, magnet.settings().turning(200));
+            assertEquals(37, plot.points()[1]);
+            plot.counter.setSelectedItem("Counter 2");
+            assertEquals(37, plot.points()[1]);
+            bench.showTheory(false);
+            assertEquals(0, plot.points()[0]);
+            assertEquals(37, plot.points()[1]);
+
+            bench.change(magnet, magnet.settings().along("X"));
+            assertEquals(0, plot.points()[1]);
+            select(magnet);
+            view.container().deleteSelectedItemsUndoably();
+            assertFalse(plot.measure.isEnabled());
+        });
+    }
+
     // ----------------------------------------------------------------- helpers
 
     private DeviceItem device(String name) {

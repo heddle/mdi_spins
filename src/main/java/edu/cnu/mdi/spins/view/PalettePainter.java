@@ -15,7 +15,7 @@ import edu.cnu.mdi.spins.model.SpinSystem;
 /** A palette button: the device itself and its name. */
 final class PalettePainter implements ButtonPainter {
 
-    private static final Dimension SIZE = new Dimension(210, 52);
+    private static final Dimension SIZE = new Dimension(210, 42);
 
     private final Kind kind;
     private final Bench bench;
@@ -39,12 +39,12 @@ final class PalettePainter implements ButtonPainter {
         g.setStroke(new BasicStroke(selected ? 3f : 1f));
         g.drawRoundRect(bounds.x + 2, bounds.y + 2, bounds.width - 4, bounds.height - 4, 12, 12);
 
-        double scale = 34 / 1.8;
+        double scale = 30 / 1.8;
         int width = (int) (kind.width * scale);
         int height = (int) (kind.height * scale);
         SpinSystem system = bench.system();
         DeviceArt.draw(g, new Rectangle(bounds.x + 36 - width / 2, bounds.y + (bounds.height - height) / 2, width,
-                height), kind, Settings.DEFAULT, Port.of(kind, system), Double.NaN);
+                height), kind, Settings.DEFAULT, Port.of(kind, system), null);
 
         g.setColor(Color.BLACK);
         g.setFont(button.getFont().deriveFont(Font.BOLD, 14f));

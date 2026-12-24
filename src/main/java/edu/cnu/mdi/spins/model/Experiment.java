@@ -51,6 +51,14 @@ public record Experiment(SpinSystem system, List<Device> devices, List<Connectio
         inOrder(devices, connections);
     }
 
+    /** This experiment with one magnet set to another angle, in radians. */
+    public Experiment withMagnet(String id, double angle) {
+        return new Experiment(system, devices.stream()
+                .map(d -> d instanceof Device.Magnet m && m.id().equals(id)
+                        ? new Device.Magnet(id, m.direction(), angle) : d)
+                .toList(), connections);
+    }
+
     private static Map<String, Device> byId(List<Device> devices) {
         Map<String, Device> byId = new LinkedHashMap<>();
         for (Device device : devices) {

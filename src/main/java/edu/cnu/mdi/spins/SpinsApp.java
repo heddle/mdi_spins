@@ -5,11 +5,16 @@ import java.beans.PropertyVetoException;
 import javax.swing.SwingUtilities;
 
 import edu.cnu.mdi.app.BaseMDIApplication;
+import edu.cnu.mdi.desktop.Desktop;
 import edu.cnu.mdi.spins.view.BenchView;
+import edu.cnu.mdi.spins.view.FringeView;
 import edu.cnu.mdi.util.PropertyUtils;
 
 /** MDI Spins: Stern-Gerlach experiments built from devices on a bench. */
 public final class SpinsApp extends BaseMDIApplication {
+
+    private BenchView bench;
+    private FringeView fringes;
 
     public SpinsApp(Object... keyVals) {
         super(keyVals);
@@ -17,15 +22,33 @@ public final class SpinsApp extends BaseMDIApplication {
 
     @Override
     protected void addInitialViews() {
-        BenchView bench = new BenchView();
-        // There is one view so far, so let it fill the window once both are laid out.
-        SwingUtilities.invokeLater(() -> SwingUtilities.invokeLater(() -> {
-            try {
-                bench.setMaximum(true);
-            } catch (PropertyVetoException e) {
-                // It stays at its own size, which still works.
-            }
-        }));
+        bench = new BenchView();
+        fringes = bench.createFringeView();
+        bench.setPlotOpener(this::showFringes);
+        // The bench fills the window until the plot is wanted.
+        SwingUtilities.invokeLater(() -> SwingUtilities.invokeLater(() -> maximizeBench(true)));
+    }
+
+    /** Puts the plot beside the bench. */
+    private void showFringes() {
+        if (!fringes.isVisible()) {
+            maximizeBench(false);
+            int width = Desktop.getInstance().getWidth();
+            int height = Desktop.getInstance().getHeight();
+            int split = (int) (width * 0.6);
+            bench.setBounds(0, 0, split, height);
+            fringes.setBounds(split, 0, width - split, height * 2 / 3);
+        }
+        fringes.setVisible(true);
+        fringes.toFront();
+    }
+
+    private void maximizeBench(boolean maximum) {
+        try {
+            bench.setMaximum(maximum);
+        } catch (PropertyVetoException e) {
+            // It stays at its own size, which still works.
+        }
     }
 
     @Override

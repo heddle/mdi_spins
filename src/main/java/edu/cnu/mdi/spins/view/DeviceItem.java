@@ -209,7 +209,11 @@ final class DeviceItem extends PathBasedItem {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             Rectangle r = getBounds(container);
-            DeviceArt.draw(g, r, kind, settings, ports(), bench.probability(this));
+            DeviceArt.draw(g, r, kind, settings, ports(), bench.lastSeen(this));
+            if (kind == Kind.COUNTER) {
+                DeviceArt.drawReading(g, r, bench.tally(), getDisplayName(),
+                        bench.theoryShown() ? bench.probability(this) : Double.NaN);
+            }
             if (kind != Kind.GUN) {
                 DeviceArt.drawName(g, r, getDisplayName());
             }

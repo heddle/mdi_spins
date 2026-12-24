@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 
 import javax.swing.undo.AbstractUndoableEdit;
@@ -19,6 +21,7 @@ import edu.cnu.mdi.spins.model.Experiment;
 import edu.cnu.mdi.spins.model.ExperimentException;
 import edu.cnu.mdi.spins.model.Prediction;
 import edu.cnu.mdi.spins.model.SpinSystem;
+import edu.cnu.mdi.spins.sim.Tally;
 import edu.cnu.mdi.undo.ItemEdits;
 
 /**
@@ -31,20 +34,26 @@ final class Bench {
     private final BaseContainer container;
     private final Layer devices;
     private final Layer wires;
-    private final Runnable changed;
+    private final List<Runnable> listeners = new ArrayList<>();
+    private final Random random = new Random();
+    private final Tally tally = new Tally();
 
     private SpinSystem system = SpinSystem.SPIN_HALF;
     private Prediction prediction;
     private String problem;
+    private boolean theoryShown = true;
 
-    /** @param changed told after every change */
-    Bench(BaseContainer container, Layer devices, Runnable changed) {
+    Bench(BaseContainer container, Layer devices) {
         this.container = container;
         this.devices = devices;
         this.wires = container.getConnectionLayer();
-        this.changed = changed;
         devices.addItemChangeListener((layer, item, type) -> update());
         wires.addItemChangeListener((layer, item, type) -> update());
+    }
+
+    /** Adds a listener that is told after every change, and after atoms are sent. */
+    void addListener(Runnable listener) {
+        listeners.add(listener);
     }
 
     SpinSystem system() {
@@ -202,6 +211,7 @@ final class Bench {
 
     /** Works out the probabilities again and passes the news on. */
     void update() {
+        Prediction previous = prediction;
         prediction = null;
         problem = null;
         // There is no gun yet while the first devices are being set out.
@@ -212,7 +222,15 @@ final class Bench {
                 problem = e.getMessage();
             }
         }
-        changed.run();
+        if (!Objects.equals(prediction, previous)) {
+            // Atoms counted before belong to a different experiment.
+            tally.clear();
+        }
+        tellListeners();
+    }
+
+    private void tellListeners() {
+        listeners.forEach(Runnable::run);
         container.refresh();
     }
 
@@ -226,9 +244,45 @@ final class Bench {
         return problem;
     }
 
-    /** A counter's share of the atoms, or NaN if there is none to show. */
+    /** A counter's predicted share of the atoms, or NaN if there is no prediction. */
     double probability(DeviceItem item) {
         return prediction == null || item.kind() != Kind.COUNTER ? Double.NaN
                 : prediction.at(item.getDisplayName());
+    }
+
+    // ------------------------------------------------------------------ atoms
+
+    /** Sends atoms from the gun, unless the experiment has a problem. */
+    void send(int atoms) {
+        if (prediction != null) {
+            tally.send(prediction, atoms, random);
+            tellListeners();
+        }
+    }
+
+    void clearCounts() {
+        tally.clear();
+        tellListeners();
+    }
+
+    Tally tally() {
+        return tally;
+    }
+
+    /** Whether the predictions are shown. Hiding them leaves something to discover. */
+    boolean theoryShown() {
+        return theoryShown;
+    }
+
+    void showTheory(boolean show) {
+        theoryShown = show;
+        tellListeners();
+    }
+
+    /** The output a watched analyzer saw the latest atom take, or {@code null}. */
+    Port lastSeen(DeviceItem item) {
+        return tally.last() == null ? null : tally.last().sightings().stream()
+                .filter(s -> s.analyzer().equals(item.getDisplayName()))
+                .map(s -> item.ports().get(s.output())).findFirst().orElse(null);
     }
 }

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.imageio.ImageIO;
+import javax.swing.JButton;
 import javax.swing.JInternalFrame;
 import javax.swing.SwingUtilities;
 
@@ -86,6 +87,25 @@ public final class DesktopSmoke {
         click(device("Magnet 1").getFocusPoint(view.container()), 1);
         screenshot("3-interferometer");
 
+        // Atoms by the button and by the running gun, then the fringe plot.
+        edt(() -> button("1000").doClick());
+        check(bench.tally().sent() == 1000, "1000 atoms were not sent");
+        edt(() -> button("Go").doClick());
+        pause();
+        edt(() -> button("Stop").doClick());
+        check(bench.tally().sent() > 1000, "the gun did not run");
+        screenshot("3a-counts");
+        edt(() -> button("Fringe plot").doClick());
+        pause();
+        edt(() -> button("Measure").doClick());
+        screenshot("3b-fringes");
+
+        // One atom through a watched analyzer lights the output it took.
+        edt(() -> bench.change(device("Analyzer 1"), device("Analyzer 1").settings().watching(true)));
+        edt(() -> button("1").doClick());
+        screenshot("3c-watched-atom");
+        key(KeyEvent.VK_Z, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+
         // A magnet across the splitting axis makes the beams overlap.
         edt(() -> view.settings().axis.setSelectedItem("X"));
         check(bench.problem() != null, "overlapping beams were accepted");
@@ -131,6 +151,23 @@ public final class DesktopSmoke {
 
     private static double at(String counter) {
         return bench.probability(device(counter));
+    }
+
+    private static JButton button(String text) {
+        return find(app.getContentPane(), text);
+    }
+
+    private static JButton find(Container root, String text) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof JButton button && text.equals(button.getText())) {
+                return button;
+            }
+            JButton found = child instanceof Container container ? find(container, text) : null;
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     private static void put(Kind kind, double x, double y) throws Exception {

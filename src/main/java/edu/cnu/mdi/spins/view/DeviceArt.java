@@ -8,8 +8,11 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
+
+import edu.cnu.mdi.spins.sim.Tally;
 
 /** Draws devices, on the bench and on the palette. */
 final class DeviceArt {
@@ -24,18 +27,20 @@ final class DeviceArt {
     private static final Color MAGNET = new Color(0xb23a48);
     private static final Color COUNTER = new Color(0x1f2933);
     private static final Color BAR = new Color(0x9ad0b1);
+    private static final Color LIGHT = new Color(0xffd24d);
+    private static final Color THEORY = new Color(0xc05621);
 
     private DeviceArt() {
     }
 
-    /** @param probability shown on a counter, unless it is NaN */
+    /** @param lit an analyzer's output to light up, or {@code null} */
     static void draw(Graphics2D g, Rectangle r, Kind kind, Settings settings, List<Port> ports,
-            double probability) {
+            Port lit) {
         switch (kind) {
             case GUN -> drawGun(g, r, settings);
-            case ANALYZER -> drawAnalyzer(g, r, settings, ports);
+            case ANALYZER -> drawAnalyzer(g, r, settings, ports, lit);
             case MAGNET -> drawMagnet(g, r, settings);
-            case COUNTER -> drawCounter(g, r, probability);
+            case COUNTER -> drawCounter(g, r);
         }
     }
 
@@ -57,7 +62,8 @@ final class DeviceArt {
         center(g, text, r.getCenterX(), r.getCenterY(), r.height * 0.34f);
     }
 
-    private static void drawAnalyzer(Graphics2D g, Rectangle r, Settings settings, List<Port> ports) {
+    private static void drawAnalyzer(Graphics2D g, Rectangle r, Settings settings, List<Port> ports,
+            Port lit) {
         body(g, r, ANALYZER);
         double split = r.x + r.width * 0.64;
         g.setColor(Color.WHITE);
@@ -69,7 +75,7 @@ final class DeviceArt {
             double x = (split + r.getMaxX()) / 2;
             double y = top + each / 2;
             double size = each * 0.3;
-            g.setColor(Color.WHITE);
+            g.setColor(ports.get(i) == lit ? LIGHT : Color.WHITE);
             g.fill(new RoundRectangle2D.Double(split, top + 2, r.getMaxX() - split - 2, each - 4, 6, 6));
             g.setColor(ANALYZER.darker());
             g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
@@ -94,7 +100,7 @@ final class DeviceArt {
         eye.moveTo(x - half, y);
         eye.quadTo(x, y - half * 1.3, x + half, y);
         eye.quadTo(x, y + half * 1.3, x - half, y);
-        g.setColor(new Color(0xffd24d));
+        g.setColor(LIGHT);
         g.fill(eye);
         g.setColor(Color.BLACK);
         double pupil = half * 0.4;
@@ -108,18 +114,54 @@ final class DeviceArt {
         center(g, number(settings.turn()) + "\u00b0", r.x + r.width * 0.68, r.getCenterY(), r.height * 0.36f);
     }
 
-    private static void drawCounter(Graphics2D g, Rectangle r, double probability) {
+    private static void drawCounter(Graphics2D g, Rectangle r) {
         g.setColor(Color.WHITE);
         g.fill(r);
-        boolean known = !Double.isNaN(probability);
-        if (known) {
-            g.setColor(BAR);
-            g.fillRect(r.x, r.y, (int) Math.round(r.width * Math.min(1, probability)), r.height);
-        }
         g.setColor(COUNTER);
         g.setStroke(new BasicStroke(2f));
         g.draw(r);
-        center(g, known ? percent(probability) : "\u2013", r.getCenterX(), r.getCenterY(), r.height * 0.5f);
+    }
+
+    /**
+     * Fills in a counter: the number of atoms, a bar for their share with its
+     * standard error, and a line where theory puts it.
+     *
+     * @param theory the predicted share, or NaN to leave it out
+     */
+    static void drawReading(Graphics2D g, Rectangle r, Tally tally, String counter, double theory) {
+        boolean any = tally.sent() > 0;
+        double left = r.x + 1;
+        double width = r.width - 2;
+        double fraction = tally.fraction(counter);
+        // The bar has the bottom of the box to itself, clear of the text.
+        double top = r.y + r.height * 0.7;
+        double bottom = r.getMaxY() - 1;
+        if (any) {
+            g.setColor(BAR);
+            g.fill(new Rectangle2D.Double(left, top, width * fraction, bottom - top));
+            double error = tally.error(counter);
+            double low = left + width * Math.max(0, fraction - error);
+            double high = left + width * Math.min(1, fraction + error);
+            double y = (top + bottom) / 2;
+            g.setColor(COUNTER);
+            g.setStroke(new BasicStroke(1.5f));
+            g.draw(new Line2D.Double(low, y, high, y));
+            g.draw(new Line2D.Double(low, y - 3, low, y + 3));
+            g.draw(new Line2D.Double(high, y - 3, high, y + 3));
+        }
+        if (!Double.isNaN(theory)) {
+            double x = left + width * Math.max(0, Math.min(1, theory));
+            g.setColor(THEORY);
+            g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+            g.draw(new Line2D.Double(x, top - 1, x, bottom + 4));
+        }
+        g.setColor(COUNTER);
+        center(g, String.format("%,d", tally.count(counter)), r.getCenterX(), r.y + r.height * 0.24,
+                r.height * 0.34f);
+        String share = any ? percent(fraction) : "";
+        String predicted = Double.isNaN(theory) ? "" : "theory " + percent(theory);
+        center(g, share + (share.isEmpty() || predicted.isEmpty() ? "" : ", ") + predicted, r.getCenterX(),
+                r.y + r.height * 0.54, r.height * 0.2f);
     }
 
     static String percent(double probability) {
