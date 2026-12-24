@@ -91,6 +91,90 @@ class BenchViewTest {
     }
 
     @Test
+    void theConnectToolWiresByClickingAndMovesNothing() throws Exception {
+        onEdt(() -> {
+            bench.clear();
+            DeviceItem first = bench.place(Kind.ANALYZER, 6, 7);
+            DeviceItem second = bench.place(Kind.ANALYZER, 11, 7);
+            DeviceItem counter = bench.place(Kind.COUNTER, 16, 7);
+            view.connectTool().setSelected(true);
+
+            // The bodies will do: the gun has one output and an analyzer's first is free.
+            click(device("Gun"));
+            click(first);
+            click(first);
+            click(second);
+            // Then the next one that is free.
+            click(first);
+            click(second);
+            assertEquals(3, bench.wires().size());
+            assertEquals(Port.OUT, bench.wires().get(0).port());
+            assertEquals(Port.UP, bench.wires().get(1).port());
+            assertEquals(Port.DOWN, bench.wires().get(2).port());
+
+            // A drag does it too.
+            press(second.output(view.container(), Port.DOWN));
+            mouse(MouseEvent.MOUSE_DRAGGED, pixel(14, 7));
+            release(counter.getFocusPoint(view.container()));
+            assertEquals(4, bench.wires().size());
+            assertEquals(Port.DOWN, bench.wires().get(3).port());
+
+            assertPosition(first, 6, 7);
+            assertPosition(second, 11, 7);
+            view.container().undo();
+            assertEquals(3, bench.wires().size());
+        });
+    }
+
+    @Test
+    void theConnectToolExplainsWhatCannotBeWired() throws Exception {
+        onEdt(() -> {
+            ConnectTool tool = view.connectTool();
+            tool.setSelected(true);
+            Setup before = bench.setup();
+
+            click(device("Counter 1"));
+            assertTrue(tool.hint().contains("nothing can follow"), tool.hint());
+            click(device("Analyzer 1"));
+            assertTrue(tool.hint().contains("all in use"), tool.hint());
+            Point up = output("Analyzer 1", Port.UP);
+            press(up);
+            release(up);
+            click(device("Gun"));
+            assertTrue(tool.hint().contains("feed the gun"), tool.hint());
+            // Clicking empty bench drops the wire.
+            press(up);
+            release(up);
+            press(pixel(10, 1.5));
+            release(pixel(10, 1.5));
+            click(device("Counter 2"));
+            assertEquals(before, bench.setup());
+
+            // What was chosen can disappear before the wire is finished.
+            DeviceItem spare = bench.place(Kind.MAGNET, 10, 11);
+            click(spare);
+            view.container().undo();
+            click(device("Counter 1"));
+            assertEquals(before, bench.setup());
+        });
+    }
+
+    @Test
+    void thePointerComesBackWhenTheConnectToolIsTurnedOff() throws Exception {
+        onEdt(() -> {
+            view.connectTool().setSelected(true);
+            view.connectTool().turnOff();
+            assertFalse(view.connectTool().isSelected());
+
+            press(pixel(8, 7));
+            mouse(MouseEvent.MOUSE_DRAGGED, pixel(8.5, 8));
+            mouse(MouseEvent.MOUSE_DRAGGED, pixel(8, 9));
+            release(pixel(8, 9));
+            assertPosition(device("Analyzer 1"), 8, 9);
+        });
+    }
+
+    @Test
     void draggingTheBodySnapsToTheGridAndUndoes() throws Exception {
         onEdt(() -> {
             DeviceItem analyzer = device("Analyzer 1");
@@ -331,6 +415,27 @@ class BenchViewTest {
 
     private DeviceItem device(String name) {
         return bench.devices().stream().filter(d -> d.getDisplayName().equals(name)).findFirst().orElseThrow();
+    }
+
+    private void click(DeviceItem device) {
+        press(device.getFocusPoint(view.container()));
+        release(device.getFocusPoint(view.container()));
+    }
+
+    private void press(Point p) {
+        mouse(MouseEvent.MOUSE_PRESSED, p);
+    }
+
+    private void release(Point p) {
+        mouse(MouseEvent.MOUSE_RELEASED, p);
+    }
+
+    /** Sends the canvas a real event, so it goes to whichever tool is on. */
+    private void mouse(int id, Point p) {
+        java.awt.Component canvas = view.container().getComponent();
+        canvas.dispatchEvent(new MouseEvent(canvas, id, System.currentTimeMillis(),
+                id == MouseEvent.MOUSE_RELEASED ? 0 : MouseEvent.BUTTON1_DOWN_MASK, p.x, p.y, 1, false,
+                MouseEvent.BUTTON1));
     }
 
     private double at(String counter) {

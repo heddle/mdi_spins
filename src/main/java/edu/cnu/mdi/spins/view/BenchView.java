@@ -9,6 +9,7 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Point;
 import java.awt.Toolkit;
+import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.InputEvent;
@@ -24,6 +25,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -67,6 +69,8 @@ public final class BenchView extends BaseView {
     private transient Bench bench;
     private SettingsPanel settings;
     private final Map<Kind, DrawnToggleButton> palette = new EnumMap<>(Kind.class);
+    private ConnectTool connect;
+    private final JLabel hint = new JLabel();
     private final JRadioButton half = new JRadioButton("Spin 1/2");
     private final JRadioButton one = new JRadioButton("Spin 1");
     private final JLabel status = new JLabel();
@@ -111,6 +115,23 @@ public final class BenchView extends BaseView {
 
         bench = new Bench(container(), getDefaultLayer());
         settings = new SettingsPanel(bench);
+        connect = new ConnectTool(bench, container(), this::updateHint);
+        connect.addItemListener(e -> {
+            if (connect.isSelected()) {
+                palette.values().forEach(button -> button.setSelected(false));
+            }
+        });
+        JComponent canvas = (JComponent) canvas();
+        canvas.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "pointer");
+        canvas.getActionMap().put("pointer", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                usePointer();
+            }
+        });
         getContentPane().add(buildPanel(), BorderLayout.WEST);
         getContentPane().add(buildGuide(), BorderLayout.SOUTH);
         bench.addListener(this::update);
@@ -276,6 +297,20 @@ public final class BenchView extends BaseView {
 
     // ---------------------------------------------------------------- palette
 
+    private void updateHint() {
+        hint.setText(html(connect.hint()));
+    }
+
+    /** Puts down whatever was picked from the palette. */
+    private void usePointer() {
+        connect.turnOff();
+        palette.values().forEach(button -> button.setSelected(false));
+    }
+
+    ConnectTool connectTool() {
+        return connect;
+    }
+
     private Kind armed() {
         return palette.entrySet().stream().filter(e -> e.getValue().isSelected())
                 .map(Map.Entry::getKey).findFirst().orElse(null);
@@ -303,6 +338,7 @@ public final class BenchView extends BaseView {
         palette.values().forEach(Component::repaint);
         theory.setSelected(bench.theoryShown());
         updateGuide();
+        updateHint();
         if (bench.problem() != null) {
             status.setText(html("<font color='#c53030'>" + bench.problem() + ".</font>"));
         } else if (bench.prediction() != null) {
@@ -397,16 +433,29 @@ public final class BenchView extends BaseView {
             button.setToolTipText("Click here, then click the bench");
             button.setRolloverEnabled(true);
             button.setMaximumSize(button.getPreferredSize());
-            button.addActionListener(e -> palette.forEach((other, otherButton) -> {
-                if (other != kind) {
-                    otherButton.setSelected(false);
-                }
-            }));
+            button.addActionListener(e -> {
+                connect.turnOff();
+                palette.forEach((other, otherButton) -> {
+                    if (other != kind) {
+                        otherButton.setSelected(false);
+                    }
+                });
+            });
             palette.put(kind, button);
             add(panel, button);
             panel.add(Box.createVerticalStrut(4));
         }
-        add(panel, new JLabel(html("Drag from an output to another device to connect them.")));
+        connect.setRolloverEnabled(true);
+        connect.setMaximumSize(connect.getPreferredSize());
+        add(panel, connect);
+        panel.add(Box.createVerticalStrut(4));
+        // Room for the longest hint, so that nothing below moves.
+        hint.setText(html("One<br>Two<br>Three"));
+        Dimension room = new Dimension(PANEL_WIDTH, hint.getPreferredSize().height);
+        hint.setPreferredSize(room);
+        hint.setMaximumSize(room);
+        hint.setVerticalAlignment(JLabel.TOP);
+        add(panel, hint);
         panel.add(Box.createVerticalStrut(8));
         add(panel, settings);
         panel.add(Box.createVerticalStrut(8));

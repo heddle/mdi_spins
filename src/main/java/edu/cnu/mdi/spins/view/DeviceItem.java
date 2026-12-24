@@ -19,8 +19,8 @@ import edu.cnu.mdi.item.PathBasedItem;
 import edu.cnu.mdi.spins.model.Device;
 
 /**
- * A device on the bench. Dragging its body moves it; dragging from one of its
- * outputs draws a wire to another device.
+ * A device on the bench. With the pointer, dragging its body moves it and dragging
+ * from one of its outputs draws a wire. See also {@link ConnectTool}.
  */
 final class DeviceItem extends PathBasedItem {
 
@@ -120,7 +120,8 @@ final class DeviceItem extends PathBasedItem {
         return p;
     }
 
-    private Port portAt(IContainer container, Point screen) {
+    /** The output at a place on the screen, or {@code null}. */
+    Port portAt(IContainer container, Point screen) {
         Point2D.Double world = new Point2D.Double();
         container.localToWorld(screen, world);
         Port nearest = null;
@@ -245,6 +246,11 @@ final class DeviceItem extends PathBasedItem {
     @Override
     public Point[] getSelectionPoints(IContainer container) {
         return new Point[0];
+    }
+
+    /** Whether a place is on the device itself, leaving out the area round an output. */
+    boolean covers(IContainer container, Point point) {
+        return super.contains(container, point);
     }
 
     @Override

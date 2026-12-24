@@ -57,8 +57,13 @@ The app does not ask about unsaved experiments when you quit.
 
 - Click a device in the palette, then click the bench to put it there. Drag it
   to move it.
-- Drag from an output to another device to connect them. An output holds one
-  wire, and a new one replaces it. Several wires may enter one device.
+- Click **Connect** in the palette to wire devices: click an output, then the
+  device it feeds, or drag between them. Outputs are marked, solid if free, and
+  devices stay put. Click anywhere on a device to use its first free output.
+  Press Esc when done.
+- With the pointer, dragging from an output also connects.
+- An output holds one wire, and a new one replaces it. Several wires may enter
+  one device. A counter catches the atoms, so nothing can follow it.
 - Select a device to change its settings in the panel. Double-click an analyzer
   or magnet to step its direction through X, Y and Z.
 - Select a device or wire and press Delete to remove it. The gun always stays.

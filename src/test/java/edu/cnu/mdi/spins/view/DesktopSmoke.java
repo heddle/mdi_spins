@@ -79,6 +79,23 @@ public final class DesktopSmoke {
         wire("Analyzer 2", Port.DOWN, "Counter 2");
         check(bench.wires().size() == 6, "expected 6 wires, found " + bench.wires().size());
 
+        // Wire the gun again with the Connect tool, clicking on the bodies.
+        click(between(device("Gun").output(view.container(), Port.OUT),
+                device("Analyzer 1").input(view.container()), 0.5), 1);
+        key(KeyEvent.VK_DELETE, 0);
+        check(bench.wires().size() == 5, "the gun's wire was not deleted");
+        edt(() -> view.connectTool().doClick());
+        edt(() -> mouse(MouseEvent.MOUSE_MOVED, device("Analyzer 1").output(view.container(), Port.UP), 0));
+        screenshot("1a-connect-tool");
+        click(device("Gun").getFocusPoint(view.container()), 1);
+        edt(() -> mouse(MouseEvent.MOUSE_MOVED, device("Analyzer 1").getFocusPoint(view.container()), 0));
+        screenshot("1b-connect-target");
+        click(device("Analyzer 1").getFocusPoint(view.container()), 1);
+        check(bench.wires().size() == 6, "the Connect tool made no wire");
+        check(view.connectTool().isSelected(), "the Connect tool did not stay on");
+        key(KeyEvent.VK_ESCAPE, 0);
+        check(!view.connectTool().isSelected(), "Esc did not turn the Connect tool off");
+
         // Settings through the panel, after clicking each device.
         click(device("Gun").getFocusPoint(view.container()), 1);
         edt(() -> view.settings().source.setSelectedItem(Source.UP));

@@ -1,5 +1,6 @@
 package edu.cnu.mdi.spins.view;
 
+import java.awt.Point;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -75,6 +76,25 @@ final class Bench {
             }
         }
         return found;
+    }
+
+    /** The device at a place on the screen, or {@code null}. */
+    DeviceItem deviceAt(Point p) {
+        DeviceItem found = null;
+        for (DeviceItem device : devices()) {
+            // The body of one device comes before the area round another's output,
+            // and later devices are drawn on top.
+            if (device.covers(container, p)
+                    || device.contains(container, p) && (found == null || !found.covers(container, p))) {
+                found = device;
+            }
+        }
+        return found;
+    }
+
+    /** Whether an output has a wire. */
+    boolean isUsed(DeviceItem device, Port port) {
+        return attached().stream().anyMatch(wire -> wire.from() == device && wire.port() == port);
     }
 
     /** The wires in use, leaving out hidden ones. */
