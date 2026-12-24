@@ -2,11 +2,13 @@ package edu.cnu.mdi.spins.model;
 
 import java.util.List;
 
-/** The kind of atom: its possible spin outcomes and how its spin rotates. */
+/** The kind of atom: what can be measured and how magnets change its state. */
 public enum SpinSystem {
 
     SPIN_HALF("+1/2", "-1/2"),
-    SPIN_ONE("+1", "0", "-1");
+    SPIN_ONE("+1", "0", "-1"),
+    /** Three states mixed by the {@link Generator}s of SU(3), with no direction in space. */
+    SU3("+1", "0", "-1");
 
     private final List<String> outcomes;
 
@@ -19,7 +21,30 @@ public enum SpinSystem {
         return outcomes.size();
     }
 
-    /** The measured values in units of h-bar, highest first. */
+    /** Whether atoms of this kind have an observable. */
+    public boolean has(Observable observable) {
+        return observable instanceof Generator == (this == SU3);
+    }
+
+    /** What an analyzer does to the state of the atoms that leave by an output. */
+    Matrix projector(Observable observable, int output) {
+        return observable instanceof Generator generator ? generator.projector(output)
+                : Matrix.projector(eigenstate((Direction) observable, output));
+    }
+
+    /** What a magnet does: the turn by an angle (radians) about an observable. */
+    Matrix rotation(Observable observable, double angle) {
+        return observable instanceof Generator generator ? generator.rotation(angle)
+                : rotation((Direction) observable, angle);
+    }
+
+    /** The state of atoms that leave the top output of an analyzer. */
+    public StateVector topState(Observable observable) {
+        return observable instanceof Generator generator ? generator.topState()
+                : eigenstate((Direction) observable, 0);
+    }
+
+    /** The measured values, highest first: spins in units of h-bar, or those of a generator. */
     public List<String> outcomes() {
         return outcomes;
     }
@@ -51,6 +76,9 @@ public enum SpinSystem {
 
     /** S.n in units of h-bar. */
     Matrix spin(Direction n) {
+        if (this == SU3) {
+            throw new IllegalArgumentException("SU(3) states have no direction");
+        }
         double z = Math.cos(n.theta());
         double x = Math.sin(n.theta()) * Math.cos(n.phi());
         double y = Math.sin(n.theta()) * Math.sin(n.phi());

@@ -24,14 +24,14 @@ public sealed interface Device {
     }
 
     /**
-     * Separates the atoms by spin along a direction, with one output for each
-     * of {@link SpinSystem#outcomes}. If watched, it also records which output
+     * Separates the atoms by the value of an observable, such as the spin along a
+     * direction, with one output for each of {@link SpinSystem#outcomes}. If watched, it also records which output
      * each atom took.
      */
-    record Analyzer(String id, Direction direction, boolean watched) implements Device {
+    record Analyzer(String id, Observable observable, boolean watched) implements Device {
         public Analyzer {
             Objects.requireNonNull(id);
-            Objects.requireNonNull(direction);
+            Objects.requireNonNull(observable);
         }
 
         @Override
@@ -40,11 +40,11 @@ public sealed interface Device {
         }
     }
 
-    /** Turns the spin by an angle, in radians, about a direction. */
-    record Magnet(String id, Direction direction, double angle) implements Device {
+    /** Turns the state by an angle, in radians, about an observable such as a direction. */
+    record Magnet(String id, Observable observable, double angle) implements Device {
         public Magnet {
             Objects.requireNonNull(id);
-            Objects.requireNonNull(direction);
+            Objects.requireNonNull(observable);
             if (!Double.isFinite(angle)) {
                 throw new IllegalArgumentException("The angle must be finite");
             }

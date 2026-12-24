@@ -1,7 +1,7 @@
 package edu.cnu.mdi.spins.model;
 
 /** A direction in space: polar angle from z and azimuth from x, in radians. */
-public record Direction(double theta, double phi) {
+public record Direction(double theta, double phi) implements Observable {
 
     public static final Direction X = new Direction(Math.PI / 2, 0);
     public static final Direction Y = new Direction(Math.PI / 2, Math.PI / 2);

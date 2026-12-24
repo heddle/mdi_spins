@@ -88,7 +88,7 @@ class EngineTest {
     }
 
     @ParameterizedTest
-    @EnumSource
+    @EnumSource(names = { "SPIN_HALF", "SPIN_ONE" })
     void randomAtomsDivideEquallyAlongAnyDirection(SpinSystem system) {
         Prediction p = checked(new Bench(system, InitialState.random(system))
                 .measure("n", Direction.ofDegrees(50, 110)).wire("gun", 0, "n").solve());
@@ -118,7 +118,7 @@ class EngineTest {
     }
 
     @ParameterizedTest
-    @EnumSource
+    @EnumSource(names = { "SPIN_HALF", "SPIN_ONE" })
     void aMagnetPrecessesTheSpinByItsAngle(SpinSystem system) {
         Prediction p = checked(new Bench(system, Direction.X, 0)
                 .magnet("m", Direction.Z, Math.PI / 2).measure("y", Direction.Y)
@@ -162,7 +162,7 @@ class EngineTest {
     }
 
     @ParameterizedTest
-    @EnumSource
+    @EnumSource(names = { "SPIN_HALF", "SPIN_ONE" })
     void rejoiningEveryBeamUndoesTheMeasurement(SpinSystem system) {
         assertEquals(1, checked(interferometer(system, false, 0).solve()).at("x0"), EPS);
     }

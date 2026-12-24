@@ -1,5 +1,6 @@
 package edu.cnu.mdi.spins.model;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -40,12 +41,24 @@ public record InitialState(List<Component> components) {
     public static InitialState random(SpinSystem system) {
         int n = system.dimension();
         return new InitialState(IntStream.range(0, n)
-                .mapToObj(i -> new Component(1.0 / n, system.eigenstate(Direction.Z, i)))
+                .mapToObj(i -> new Component(1.0 / n, basis(n, i)))
                 .toList());
     }
 
-    /** The four unknown states of the original SPINS, for students to identify. */
+    private static StateVector basis(int size, int state) {
+        Complex[] amplitudes = new Complex[size];
+        Arrays.setAll(amplitudes, i -> i == state ? Complex.ONE : Complex.ZERO);
+        return StateVector.of(amplitudes);
+    }
+
+    /**
+     * The four unknown states of the original SPINS, for students to identify. Those
+     * of SU(3) have the same amplitudes as those of spin 1.
+     */
     public static List<InitialState> unknowns(SpinSystem system) {
+        if (system == SpinSystem.SU3) {
+            return unknowns(SpinSystem.SPIN_ONE);
+        }
         List<StateVector> states = system == SpinSystem.SPIN_HALF
                 ? List.of(
                         system.eigenstate(Direction.Z, 0),

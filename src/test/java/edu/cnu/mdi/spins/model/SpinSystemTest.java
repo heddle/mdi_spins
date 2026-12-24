@@ -19,7 +19,7 @@ class SpinSystemTest {
     }
 
     @ParameterizedTest
-    @EnumSource
+    @EnumSource(names = { "SPIN_HALF", "SPIN_ONE" })
     void eigenstatesHaveTheRightSpinAlongAnyDirection(SpinSystem system) {
         double highest = (system.dimension() - 1) / 2.0;
         for (Direction n : new Direction[] { Direction.X, Direction.Y, Direction.Z, TILTED }) {
@@ -36,7 +36,7 @@ class SpinSystemTest {
     }
 
     @ParameterizedTest
-    @EnumSource
+    @EnumSource(names = { "SPIN_HALF", "SPIN_ONE" })
     void rotationsKeepTheNormAndAdd(SpinSystem system) {
         StateVector state = system.eigenstate(Direction.X, 0);
         StateVector twice = system.rotation(TILTED, 0.4).times(system.rotation(TILTED, 0.9).times(state));
@@ -46,7 +46,7 @@ class SpinSystemTest {
     }
 
     @ParameterizedTest
-    @EnumSource
+    @EnumSource(names = { "SPIN_HALF", "SPIN_ONE" })
     void aQuarterTurnAboutZTakesXToY(SpinSystem system) {
         StateVector turned = system.rotation(Direction.Z, Math.PI / 2)
                 .times(system.eigenstate(Direction.X, 0));

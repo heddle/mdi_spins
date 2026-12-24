@@ -47,6 +47,11 @@ public record Experiment(SpinSystem system, List<Device> devices, List<Connectio
             if (device instanceof Device.Gun gun && gun.state().dimension() != system.dimension()) {
                 throw new ExperimentException("The gun's state is for a different kind of atom");
             }
+            Observable observable = device instanceof Device.Analyzer a ? a.observable()
+                    : device instanceof Device.Magnet m ? m.observable() : null;
+            if (observable != null && !system.has(observable)) {
+                throw new ExperimentException(device.id() + " is set for a different kind of atom");
+            }
         }
         inOrder(devices, connections);
     }
@@ -55,7 +60,7 @@ public record Experiment(SpinSystem system, List<Device> devices, List<Connectio
     public Experiment withMagnet(String id, double angle) {
         return new Experiment(system, devices.stream()
                 .map(d -> d instanceof Device.Magnet m && m.id().equals(id)
-                        ? new Device.Magnet(id, m.direction(), angle) : d)
+                        ? new Device.Magnet(id, m.observable(), angle) : d)
                 .toList(), connections);
     }
 

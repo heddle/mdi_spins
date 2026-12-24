@@ -135,13 +135,13 @@ public final class Engine {
             List<Sighting> sightings = beam.sightings();
             Matrix matrix = beam.matrix();
             if (device instanceof Device.Analyzer analyzer) {
-                matrix = Matrix.projector(system.eigenstate(analyzer.direction(), output)).times(matrix);
+                matrix = system.projector(analyzer.observable(), output).times(matrix);
                 if (analyzer.watched()) {
                     sightings = new ArrayList<>(sightings);
                     sightings.add(new Sighting(analyzer.id(), output));
                 }
             } else if (device instanceof Device.Magnet magnet) {
-                matrix = system.rotation(magnet.direction(), magnet.angle()).times(matrix);
+                matrix = system.rotation(magnet.observable(), magnet.angle()).times(matrix);
             } else if (device instanceof Device.Counter counter) {
                 sightings = new ArrayList<>(sightings);
                 sightings.add(new Sighting(counter.id(), -1));
