@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
 - A wire can be dragged from anywhere on an analyzer's white output box, not just
   near its edge.
 
