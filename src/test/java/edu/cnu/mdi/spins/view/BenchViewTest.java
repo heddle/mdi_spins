@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Point;
 import java.awt.event.MouseEvent;
 import java.lang.reflect.InvocationTargetException;
+import java.util.List;
 
 import javax.swing.SwingUtilities;
 
@@ -134,7 +135,8 @@ class BenchViewTest {
             Setup before = bench.setup();
 
             click(device("Counter 1"));
-            assertTrue(tool.hint().contains("nothing can follow"), tool.hint());
+            click(device("Analyzer 1"));
+            assertTrue(tool.hint().contains("loop"), tool.hint());
             click(device("Analyzer 1"));
             assertTrue(tool.hint().contains("all in use"), tool.hint());
             Point up = output("Analyzer 1", Port.UP);
@@ -147,15 +149,93 @@ class BenchViewTest {
             release(up);
             press(pixel(10, 1.5));
             release(pixel(10, 1.5));
-            click(device("Counter 2"));
+            click(device("Analyzer 1"));
             assertEquals(before, bench.setup());
 
             // What was chosen can disappear before the wire is finished.
             DeviceItem spare = bench.place(Kind.MAGNET, 10, 11);
             click(spare);
             view.container().undo();
-            click(device("Counter 1"));
+            click(device("Analyzer 1"));
             assertEquals(before, bench.setup());
+        });
+    }
+
+    @Test
+    void aCounterCanBeWiredOnwardLikeAnyDevice() throws Exception {
+        onEdt(() -> {
+            DeviceItem next = bench.place(Kind.ANALYZER, 18, 9);
+            DeviceItem last = bench.place(Kind.COUNTER, 18, 3);
+            view.connectTool().setSelected(true);
+            click(device("Counter 1"));
+            click(next);
+            click(next);
+            click(last);
+            bench.change(next, next.settings().along("X"));
+
+            assertEquals(0.5, at("Counter 1"), EPS);
+            assertEquals(0.25, at("Counter 3"), EPS);
+            bench.send(1000);
+            assertEquals(1000, bench.tally().count("Counter 1") + bench.tally().count("Counter 2"));
+            assertEquals(0, bench.tally().uncounted());
+        });
+    }
+
+    @Test
+    void aDeviceDroppedOnAWireIsInsertedInOneStep() throws Exception {
+        onEdt(() -> {
+            // The gaps between the analyzers are narrower than a counter.
+            bench.clear();
+            DeviceItem x1 = bench.place(Kind.ANALYZER, 13, 7);
+            DeviceItem x2 = bench.place(Kind.ANALYZER, 16, 7);
+            DeviceItem z = bench.place(Kind.ANALYZER, 19, 7);
+            bench.connect(device("Gun"), Port.OUT, x1);
+            bench.connect(x1, Port.UP, x2);
+            WireItem wire = bench.connect(x2, Port.UP, z);
+            bench.change(x1, x1.settings().along("X"));
+            bench.change(x2, x2.settings().along("X"));
+            Setup before = bench.setup();
+
+            DeviceItem counter = bench.insert(Kind.COUNTER, 17.5, 7, wire);
+
+            assertEquals(0.5, bench.probability(counter), EPS);
+            assertEquals(List.of("Analyzer 2>Counter 1", "Counter 1>Analyzer 3"),
+                    bench.wires().stream().filter(w -> w.from() == counter || w.to() == counter)
+                            .map(w -> w.from().getDisplayName() + ">" + w.to().getDisplayName()).toList());
+            for (DeviceItem other : bench.devices()) {
+                assertFalse(other != counter && other.crowds(counter), other.getDisplayName());
+            }
+            Setup after = bench.setup();
+            view.container().undo();
+            assertEquals(before, bench.setup());
+            view.container().redo();
+            assertEquals(after, bench.setup());
+        });
+    }
+
+    @Test
+    void anythingFitsIntoAnyWireOfTheLabs() throws Exception {
+        onEdt(() -> {
+            for (Setup lab : Labs.load()) {
+                for (Kind kind : List.of(Kind.ANALYZER, Kind.MAGNET, Kind.COUNTER)) {
+                    for (int i = 0; i < lab.wires().size(); i++) {
+                        bench.open("Open", lab);
+                        Setup before = bench.setup();
+                        WireItem wire = bench.wires().get(i);
+                        DeviceItem a = wire.from();
+                        DeviceItem b = wire.to();
+                        DeviceItem item = bench.insert(kind, (a.getFocus().x + b.getFocus().x) / 2,
+                                (a.getFocus().y + b.getFocus().y) / 2, wire);
+                        String where = kind + " in wire " + i + " of " + lab.title();
+                        for (DeviceItem other : bench.devices()) {
+                            assertFalse(other != item && other.crowds(item), where + " by " + other.getDisplayName());
+                        }
+                        assertEquals(lab.wires().size() + 1, bench.wires().size(), where);
+                        view.container().undo();
+                        assertEquals(before, bench.setup(), where);
+                    }
+                }
+            }
         });
     }
 

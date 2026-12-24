@@ -2,6 +2,7 @@ package edu.cnu.mdi.spins.sim;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.random.RandomGenerator;
@@ -21,6 +22,8 @@ public final class Tally {
 
     private final Map<String, Long> counts = new HashMap<>();
     private long sent;
+    private long lost;
+    private long uncounted;
     private Fate last;
 
     /**
@@ -36,15 +39,18 @@ public final class Tally {
         for (int i = 0; i < atoms; i++) {
             last = prediction.sample(random);
             sent++;
-            if (last.counted()) {
-                counts.merge(last.device(), 1L, Long::sum);
-            }
+            List<String> counters = last.counters();
+            counters.forEach(counter -> counts.merge(counter, 1L, Long::sum));
+            lost += last.counted() ? 0 : 1;
+            uncounted += counters.isEmpty() ? 1 : 0;
         }
     }
 
     public void clear() {
         counts.clear();
         sent = 0;
+        lost = 0;
+        uncounted = 0;
         last = null;
     }
 
@@ -58,7 +64,12 @@ public final class Tally {
 
     /** The atoms that left through unconnected outputs. */
     public long lost() {
-        return sent - counts.values().stream().mapToLong(Long::longValue).sum();
+        return lost;
+    }
+
+    /** The atoms that no counter recorded. */
+    public long uncounted() {
+        return uncounted;
     }
 
     /** The fate of the latest atom, or {@code null}. */
@@ -81,7 +92,8 @@ public final class Tally {
     }
 
     /**
-     * Compares the counts, and the atoms lost, with the prediction they came from.
+     * Compares where the atoms ended with the prediction they came from. Counts
+     * made on the way are left out, so that no atom is used twice.
      *
      * @return {@code null} if there are too few atoms, or only one possible result
      */

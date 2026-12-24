@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- A counter has an output. Connect it and the counter passes atoms on, so it can
+  go anywhere on a path. In one arm of an interferometer it removes the fringes.
+  Earlier versions cannot open experiments that use this.
+- A new device dropped on a wire is inserted there, and the devices around it
+  move apart if there is no room.
+
 ## [0.1.2] - 2026-12-24
 
 - A **Connect** tool in the palette wires devices by clicking an output and then

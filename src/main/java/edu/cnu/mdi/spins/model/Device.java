@@ -56,7 +56,10 @@ public sealed interface Device {
         }
     }
 
-    /** Counts the atoms that reach it. */
+    /**
+     * Counts the atoms that reach it. If its output is connected it passes them on
+     * with their spin untouched; otherwise they stop here.
+     */
     record Counter(String id) implements Device {
         public Counter {
             Objects.requireNonNull(id);
@@ -64,7 +67,7 @@ public sealed interface Device {
 
         @Override
         public int outputs(SpinSystem system) {
-            return 0;
+            return 1;
         }
     }
 }

@@ -6,7 +6,7 @@ import edu.cnu.mdi.spins.model.SpinSystem;
 
 /** The outputs of a device. */
 enum Port {
-    /** The only output of a gun or magnet. */
+    /** The only output of a gun, magnet or counter. */
     OUT(0),
     UP(1),
     MIDDLE(0),
@@ -22,9 +22,8 @@ enum Port {
     /** A device's outputs, in the order the engine numbers them. */
     static List<Port> of(Kind kind, SpinSystem system) {
         return switch (kind) {
-            case GUN, MAGNET -> List.of(OUT);
+            case GUN, MAGNET, COUNTER -> List.of(OUT);
             case ANALYZER -> system == SpinSystem.SPIN_HALF ? List.of(UP, DOWN) : List.of(UP, MIDDLE, DOWN);
-            case COUNTER -> List.of();
         };
     }
 }

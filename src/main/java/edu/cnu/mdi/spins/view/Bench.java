@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -124,6 +125,105 @@ final class Bench {
     }
 
     // ---------------------------------------------------------------- changes
+
+    /** The wire at a place on the screen, or {@code null}. */
+    WireItem wireAt(Point p) {
+        return wires().stream().filter(wire -> wire.contains(container, p)).reduce((a, b) -> b).orElse(null);
+    }
+
+    /**
+     * Puts a new device in the middle of a wire. The wire leads into it, and its
+     * first output leads on. If there is no room, the devices on either side of
+     * the gap move apart.
+     */
+    DeviceItem insert(Kind kind, double x, double y, WireItem wire) {
+        String name = "Insert " + kind.label;
+        CompoundEdit edit = new CompoundEdit() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public String getPresentationName() {
+                return name;
+            }
+        };
+        List<DeviceItem> others = devices();
+        List<ItemState> before = others.stream().map(DeviceItem::captureState).toList();
+        DeviceItem item = new DeviceItem(devices, this, kind, freeName(kind), x, y);
+        if (others.stream().anyMatch(other -> other.crowds(item))) {
+            makeRoom(item, wire, others);
+        }
+        addTo(edit, ItemEdits.changedStates(name, container, others, before, ItemChangeType.MOVED));
+        edit.addEdit(ItemEdits.created(name, container, item));
+        addTo(edit, ItemEdits.delete(container, List.of(wire)));
+        edit.addEdit(ItemEdits.created(name, container, new WireItem(wires, wire.from(), wire.port(), item)));
+        edit.addEdit(ItemEdits.created(name, container,
+                new WireItem(wires, item, item.ports().get(0), wire.to())));
+        edit.end();
+        container.recordEdit(edit);
+        container.selectAllItems(false);
+        devices.selectItem(item, true);
+        update();
+        return item;
+    }
+
+    /** Widens the gap that a wire crosses, to the right if possible, and puts a device in it. */
+    private static void makeRoom(DeviceItem item, WireItem wire, List<DeviceItem> others) {
+        double start = wire.from().getFocus().x;
+        double end = wire.to().getFocus().x;
+        double gap = end - start - (wire.from().kind().width + wire.to().kind().width) / 2;
+        if (end <= start) {
+            // The wire runs backward, so there is no gap to widen.
+            return;
+        }
+        // Moving everything on one side together cannot make devices collide.
+        double missing = Math.max(0, item.kind().width + 2 * DeviceItem.GRID - gap);
+        missing = Math.ceil(missing / DeviceItem.GRID) * DeviceItem.GRID;
+        double shift = shift(others.stream().filter(d -> d.getFocus().x >= end).toList(), missing);
+        double back = shift(others.stream().filter(d -> d.getFocus().x <= start).toList(), shift - missing);
+        missing -= shift - back;
+        // Then close up any slack between the devices on each side.
+        while (missing > 0 && (push(wire.to(), DeviceItem.GRID, others)
+                || push(wire.from(), -DeviceItem.GRID, others))) {
+            missing -= DeviceItem.GRID;
+        }
+        item.place((wire.from().getFocus().x + wire.from().kind().width / 2
+                + wire.to().getFocus().x - wire.to().kind().width / 2) / 2, item.getFocus().y);
+    }
+
+    /**
+     * Moves a device one step sideways, and any that it would then crowd.
+     *
+     * @return false, having moved nothing, if one of them is at the edge
+     */
+    private static boolean push(DeviceItem first, double step, List<DeviceItem> others) {
+        Set<DeviceItem> moving = new LinkedHashSet<>(List.of(first));
+        List<DeviceItem> waiting = new ArrayList<>(moving);
+        while (!waiting.isEmpty()) {
+            DeviceItem next = waiting.remove(0);
+            if (next.room(step) < Math.abs(step)) {
+                return false;
+            }
+            double x = next.getFocus().x;
+            double y = next.getFocus().y;
+            List<DeviceItem> already = others.stream().filter(next::crowds).toList();
+            next.place(x + step, y);
+            List<DeviceItem> met = others.stream()
+                    .filter(d -> next.crowds(d) && !already.contains(d) && !moving.contains(d)).toList();
+            next.place(x, y);
+            moving.addAll(met);
+            waiting.addAll(met);
+        }
+        moving.forEach(d -> d.place(d.getFocus().x + step, d.getFocus().y));
+        return true;
+    }
+
+    /** Moves devices sideways together, as far as the edge of the bench allows. */
+    private static double shift(List<DeviceItem> moving, double distance) {
+        double room = moving.stream().mapToDouble(d -> d.room(distance)).min().orElse(0);
+        double by = Math.signum(distance) * Math.min(Math.abs(distance), room);
+        moving.forEach(d -> d.place(d.getFocus().x + by, d.getFocus().y));
+        return by;
+    }
 
     DeviceItem place(Kind kind, double x, double y) {
         DeviceItem item = new DeviceItem(devices, this, kind, freeName(kind), x, y);
@@ -409,7 +509,7 @@ final class Bench {
     /** The output a watched analyzer saw the latest atom take, or {@code null}. */
     Port lastSeen(DeviceItem item) {
         return tally.last() == null ? null : tally.last().sightings().stream()
-                .filter(s -> s.analyzer().equals(item.getDisplayName()))
+                .filter(s -> !s.counted() && s.device().equals(item.getDisplayName()))
                 .map(s -> item.ports().get(s.output())).findFirst().orElse(null);
     }
 }

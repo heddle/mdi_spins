@@ -72,11 +72,14 @@ final class WireItem extends AItem {
     }
 
     static CubicCurve2D curve(Point a, Point b) {
-        double reach = Math.max(25, Math.abs(b.x - a.x) / 2.0);
+        int across = b.x - a.x;
+        // Bend less when the ends are close together, or a short wire has a kink.
+        int least = across > 0 ? Math.min(25, Math.max(across, Math.abs(b.y - a.y) / 2)) : 25;
+        double reach = Math.max(least, Math.abs(across) / 2.0);
         return new CubicCurve2D.Double(a.x, a.y, a.x + reach, a.y, b.x - reach, b.y, b.x, b.y);
     }
 
-    private CubicCurve2D curve(IContainer container) {
+    CubicCurve2D curve(IContainer container) {
         return curve(from.output(container, port), to.input(container));
     }
 

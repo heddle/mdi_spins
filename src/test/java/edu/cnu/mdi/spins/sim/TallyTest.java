@@ -18,6 +18,7 @@ import edu.cnu.mdi.spins.model.Experiment.Connection;
 import edu.cnu.mdi.spins.model.InitialState;
 import edu.cnu.mdi.spins.model.Prediction;
 import edu.cnu.mdi.spins.model.Prediction.Fate;
+import edu.cnu.mdi.spins.model.Prediction.Sighting;
 import edu.cnu.mdi.spins.model.SpinSystem;
 
 class TallyTest {
@@ -41,6 +42,23 @@ class TallyTest {
         assertEquals(0, tally.sent());
         assertEquals(0, tally.lost());
         assertNull(tally.last());
+    }
+
+    @Test
+    void anAtomCanBeCountedMoreThanOnce() {
+        List<Sighting> passed = List.of(new Sighting("way", -1), new Sighting("watched", 1));
+        Prediction p = new Prediction(List.of(new Fate("a", -1, passed, 0.5),
+                new Fate("z", 1, passed, 0.3), new Fate("z", 0, List.of(), 0.2)));
+        Tally tally = new Tally();
+        tally.send(p, 10_000, new Random(1));
+
+        assertEquals(0.8, p.at("way"), 1e-12);
+        assertEquals(0, tally.count("watched"));
+        assertEquals(10_000, tally.count("a") + tally.lost());
+        assertEquals(10_000, tally.count("way") + tally.uncounted());
+        assertEquals(0.8, tally.fraction("way"), 5 * tally.error("way"));
+        // Two places to end: counter a, or lost.
+        assertEquals(1, tally.compare(p).degreesOfFreedom());
     }
 
     @Test

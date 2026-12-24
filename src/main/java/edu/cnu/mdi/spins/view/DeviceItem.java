@@ -91,6 +91,22 @@ final class DeviceItem extends PathBasedItem {
         setDirty(true);
     }
 
+    /** How far it can move toward the edge of the bench on one side. */
+    double room(double direction) {
+        double x = _focus.x;
+        double y = _focus.y;
+        place(direction < 0 ? BenchView.WORLD.getMinX() : BenchView.WORLD.getMaxX(), y);
+        double room = Math.abs(_focus.x - x);
+        place(x, y);
+        return room;
+    }
+
+    /** Whether another device overlaps this one or nearly touches it. */
+    boolean crowds(DeviceItem other) {
+        return Math.abs(_focus.x - other._focus.x) < (kind.width + other.kind.width) / 2 + GRID / 2
+                && Math.abs(_focus.y - other._focus.y) < (kind.height + other.kind.height) / 2 + GRID / 2;
+    }
+
     private static double snap(double value, double min, double max) {
         double low = Math.ceil(min / GRID);
         double high = Math.floor(max / GRID);

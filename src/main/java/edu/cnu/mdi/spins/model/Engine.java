@@ -17,8 +17,8 @@ import edu.cnu.mdi.spins.model.Prediction.Sighting;
  * <p>
  * Each beam carries the matrix that takes the initial spin state to the state in
  * that beam. An analyzer projects it, a magnet rotates it, and beams that meet
- * add. Beams are kept apart by what the watched analyzers have seen, so paths
- * that were told apart never interfere.
+ * add. Beams are kept apart by what watched analyzers and counters have recorded,
+ * so paths that were told apart never interfere.
  * </p>
  */
 public final class Engine {
@@ -101,7 +101,7 @@ public final class Engine {
                 continue;
             }
 
-            if (device instanceof Device.Counter) {
+            if (device instanceof Device.Counter && destination(experiment, device.id(), 0) == null) {
                 // The atoms stop here, so there is nothing to join.
                 observer.see(device.id(), -1, in, initial);
                 addFates(fates, device.id(), -1, in, initial);
@@ -142,6 +142,9 @@ public final class Engine {
                 }
             } else if (device instanceof Device.Magnet magnet) {
                 matrix = system.rotation(magnet.direction(), magnet.angle()).times(matrix);
+            } else if (device instanceof Device.Counter counter) {
+                sightings = new ArrayList<>(sightings);
+                sightings.add(new Sighting(counter.id(), -1));
             }
             if (matrix.maxNormSquared() > EPS) {
                 out.add(new Beam(sightings, matrix));

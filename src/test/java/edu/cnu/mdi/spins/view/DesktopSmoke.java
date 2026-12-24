@@ -157,6 +157,25 @@ public final class DesktopSmoke {
         screenshot("7-drawing-a-wire");
         edt(() -> mouse(MouseEvent.MOUSE_RELEASED, between(a, b, 10 / 12.0), 1));
 
+        // Drop a counter on the wire between two analyzers.
+        edt(() -> menuItem("Labs", 1).doClick());
+        // The notes can change the size of the bench.
+        pause();
+        WireItem between = bench.wires().stream().filter(w -> w.to().kind() == Kind.ANALYZER
+                && w.from().kind() == Kind.ANALYZER).findFirst().orElseThrow();
+        Point middle = between(between.from().output(view.container(), between.port()),
+                between.to().input(view.container()), 0.5);
+        List<DrawnToggleButton> tools = new ArrayList<>();
+        collect(view.getContentPane(), tools);
+        edt(() -> tools.get(Kind.COUNTER.ordinal() - 1).doClick());
+        edt(() -> mouse(MouseEvent.MOUSE_MOVED, middle, 0));
+        screenshot("7a-over-a-wire");
+        click(middle, 1);
+        check(bench.wires().size() == 5, "the counter did not go into the wire");
+        check(Math.abs(at("Counter 3") - 0.5) < 1e-9, "the inserted counter is wrong");
+        edt(() -> button("1000").doClick());
+        screenshot("7b-inserted");
+
         // Labs from the menu, with the plot open and with the bench filling the window.
         edt(() -> menuItem("Labs", 6).doClick());
         edt(() -> button("Measure").doClick());

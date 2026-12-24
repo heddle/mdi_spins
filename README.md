@@ -63,12 +63,17 @@ The app does not ask about unsaved experiments when you quit.
   Press Esc when done.
 - With the pointer, dragging from an output also connects.
 - An output holds one wire, and a new one replaces it. Several wires may enter
-  one device. A counter catches the atoms, so nothing can follow it.
+  one device.
+- To insert a new device, pick it from the palette and click a wire. The wire
+  leads into it, and its first output leads on. Devices move apart if there is
+  no room.
+- A counter can go anywhere. Connect its output and it counts atoms and passes
+  them on.
 - Select a device to change its settings in the panel. Double-click an analyzer
   or magnet to step its direction through X, Y and Z.
 - Select a device or wire and press Delete to remove it. The gun always stays.
 - Send 1 to 10,000 atoms at a time, or press Go to keep them coming. A counter
-  shows how many it has caught and a bar for their share of the atoms, with its
+  shows how many have reached it and a bar for their share of the atoms, with its
   standard error. The orange line is the theory.
 - Counts start again from zero when the experiment changes, but not when a
   device is only moved.
@@ -85,7 +90,8 @@ The predictions follow every change. If beams meet that cannot be joined, the
 predictions go blank and the panel says where.
 
 The panel gives chi-squared for all the counts together, once at least 5 atoms
-are expected at every counter that can be reached. The p-value is how often a
+are expected at every place an atom can end. Counts made on the way are left out,
+so that no atom is used twice. The p-value is how often a
 correct theory would do at least this badly.
 
 ## The Bloch sphere
@@ -123,7 +129,11 @@ atoms go.
   states are orthogonal whatever the initial state. No lossless device can merge
   them otherwise, and the engine reports an error. The outputs of one analyzer
   qualify, also with magnets along the analyzer's own axis in the arms.
-  A counter accepts any beams.
+  A counter with nothing after it accepts any beams.
+- **A counter on the way** is ideal: it records each atom and leaves its spin
+  alone. Most real detectors would absorb the atom or disturb it. On a single
+  path it changes nothing, but in one arm of an interferometer it tells which way
+  each atom went, so the fringes disappear.
 - **The Bloch arrow** is the average of the Pauli matrices over the atoms in a
   beam. `Engine.spins` gives it for every input and output.
 - **Outputs that are not connected** are reported as exits, so the

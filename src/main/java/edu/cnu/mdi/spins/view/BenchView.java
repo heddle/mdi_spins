@@ -115,7 +115,7 @@ public final class BenchView extends BaseView {
 
         bench = new Bench(container(), getDefaultLayer());
         settings = new SettingsPanel(bench);
-        connect = new ConnectTool(bench, container(), this::updateHint);
+        connect = new ConnectTool(bench, container(), () -> armed() != null, this::updateHint);
         connect.addItemListener(e -> {
             if (connect.isSelected()) {
                 palette.values().forEach(button -> button.setSelected(false));
@@ -305,6 +305,7 @@ public final class BenchView extends BaseView {
     private void usePointer() {
         connect.turnOff();
         palette.values().forEach(button -> button.setSelected(false));
+        updateHint();
     }
 
     ConnectTool connectTool() {
@@ -318,13 +319,20 @@ public final class BenchView extends BaseView {
 
     private void placeAt(Point screen) {
         Kind kind = armed();
-        if (kind == null || getIContainer().getItemAtPoint(screen) instanceof DeviceItem) {
+        DeviceItem there = bench.deviceAt(screen);
+        if (kind == null || there != null && there.covers(container(), screen)) {
             return;
         }
         Point2D.Double world = new Point2D.Double();
         getIContainer().localToWorld(screen, world);
-        bench.place(kind, world.x, world.y);
+        WireItem wire = bench.wireAt(screen);
+        if (wire == null) {
+            bench.place(kind, world.x, world.y);
+        } else {
+            bench.insert(kind, world.x, world.y, wire);
+        }
         palette.get(kind).setSelected(false);
+        updateHint();
         container().setToolBarState();
     }
 
@@ -360,7 +368,7 @@ public final class BenchView extends BaseView {
             return "No atoms sent.";
         }
         String text = String.format("%,d atom%s sent, %,d not counted.", tally.sent(),
-                tally.sent() == 1 ? "" : "s", tally.lost());
+                tally.sent() == 1 ? "" : "s", tally.uncounted());
         if (bench.theoryShown()) {
             Tally.Agreement agreement = tally.compare(bench.prediction());
             if (agreement != null) {
@@ -430,7 +438,7 @@ public final class BenchView extends BaseView {
 
         for (Kind kind : new Kind[] { Kind.ANALYZER, Kind.MAGNET, Kind.COUNTER }) {
             DrawnToggleButton button = new DrawnToggleButton(new PalettePainter(kind, bench));
-            button.setToolTipText("Click here, then click the bench");
+            button.setToolTipText("Click here, then click the bench or a wire");
             button.setRolloverEnabled(true);
             button.setMaximumSize(button.getPreferredSize());
             button.addActionListener(e -> {
@@ -440,6 +448,7 @@ public final class BenchView extends BaseView {
                         otherButton.setSelected(false);
                     }
                 });
+                updateHint();
             });
             palette.put(kind, button);
             add(panel, button);

@@ -13,6 +13,7 @@ import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
 import java.awt.geom.Ellipse2D;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import javax.swing.SwingUtilities;
 
@@ -27,7 +28,7 @@ import edu.cnu.mdi.graphics.drawable.DrawableAdapter;
  * clicking an output and then a device, or by dragging between them.
  *
  * <p>It also marks the output under the mouse while the pointer is in use, since a
- * wire can be dragged from there.</p>
+ * wire can be dragged from there, and the wire that a new device would go into.</p>
  */
 final class ConnectTool extends DrawnToggleButton implements MouseListener, MouseMotionListener {
 
@@ -37,6 +38,7 @@ final class ConnectTool extends DrawnToggleButton implements MouseListener, Mous
 
     private final transient Bench bench;
     private final transient BaseContainer container;
+    private final transient BooleanSupplier placing;
     private final transient Runnable changed;
 
     /** The output a wire is being drawn from. */
@@ -48,14 +50,20 @@ final class ConnectTool extends DrawnToggleButton implements MouseListener, Mous
     /** The device and output under the mouse. */
     private transient DeviceItem over;
     private transient Port overPort;
+    /** The wire that a new device would go into. */
+    private transient WireItem overWire;
     /** Why the last click did nothing. */
     private String refusal;
 
-    /** @param changed told when {@link #hint} may have changed */
-    ConnectTool(Bench bench, BaseContainer container, Runnable changed) {
+    /**
+     * @param placing whether a click on the bench will put a new device there
+     * @param changed told when {@link #hint} may have changed
+     */
+    ConnectTool(Bench bench, BaseContainer container, BooleanSupplier placing, Runnable changed) {
         super(new PalettePainter("Connect", ConnectTool::drawIcon));
         this.bench = bench;
         this.container = container;
+        this.placing = placing;
         this.changed = changed;
         setToolTipText("Click here, then click an output and the device it feeds");
         container.getToolBar().registerExternalToggle("connect", this);
@@ -95,6 +103,9 @@ final class ConnectTool extends DrawnToggleButton implements MouseListener, Mous
 
     /** What to do next. */
     String hint() {
+        if (placing.getAsBoolean()) {
+            return "Click the bench to put it there, or click a wire to insert it.";
+        }
         if (!isSelected()) {
             return "To wire devices, click Connect or drag from an output.";
         }
@@ -186,8 +197,6 @@ final class ConnectTool extends DrawnToggleButton implements MouseListener, Mous
             from = device;
             port = chosen;
             pressed = p;
-        } else if (device.ports().isEmpty()) {
-            refusal = device.getDisplayName() + " catches the atoms, so nothing can follow it.";
         } else {
             refusal = "Its outputs are all in use. Click one of them to move its wire.";
         }
@@ -214,8 +223,12 @@ final class ConnectTool extends DrawnToggleButton implements MouseListener, Mous
     private void look(Point p) {
         mouse = p;
         DeviceItem device = p == null ? null : bench.deviceAt(p);
-        Port output = device == null ? null : isSelected() ? source(device, p) : device.portAt(container, p);
-        boolean moved = device != over || output != overPort;
+        boolean putting = placing.getAsBoolean();
+        WireItem wire = putting && p != null && (device == null || !device.covers(container, p))
+                ? bench.wireAt(p) : null;
+        Port output = device == null || putting ? null : isSelected() ? source(device, p) : device.portAt(container, p);
+        boolean moved = device != over || output != overPort || wire != overWire;
+        overWire = wire;
         over = device;
         overPort = output;
         container.getComponent().setCursor(Cursor.getPredefinedCursor(
@@ -238,7 +251,13 @@ final class ConnectTool extends DrawnToggleButton implements MouseListener, Mous
         Graphics2D g = (Graphics2D) original.create();
         try {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            if (!isSelected()) {
+            if (placing.getAsBoolean()) {
+                if (overWire != null && bench.has(overWire)) {
+                    g.setColor(DeviceArt.ALLOWED);
+                    g.setStroke(new BasicStroke(6f));
+                    g.draw(overWire.curve(container));
+                }
+            } else if (!isSelected()) {
                 if (over != null && overPort != null && bench.has(over)) {
                     mark(g, over, overPort, true);
                 }

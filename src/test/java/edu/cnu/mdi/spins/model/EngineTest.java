@@ -176,6 +176,35 @@ class EngineTest {
         assertEquals((1 + Math.cos(angle / 2)) / 2, p.at("x0"), EPS);
     }
 
+    @Test
+    void aCounterOnTheWayCountsAtomsWithoutChangingThem() {
+        // Atoms that left an x analyzer up all leave the next one up, then divide along z.
+        Prediction p = checked(new Bench(SpinSystem.SPIN_HALF, InitialState.random(SpinSystem.SPIN_HALF))
+                .analyzer("a", Direction.X).analyzer("b", Direction.X).counter("between").measure("z", Direction.Z)
+                .wire("gun", 0, "a").wire("a", 0, "b").wire("b", 0, "between").wire("between", 0, "z").solve());
+
+        assertEquals(0.5, p.at("between"), EPS);
+        assertEquals(0.25, p.at("z0"), EPS);
+        assertEquals(0.25, p.at("z1"), EPS);
+        assertEquals(0.5, p.lost(), EPS);
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = { 0, 0.5, 2 })
+    void aCounterInOneArmRemovesTheFringesButOneAfterTheyJoinDoesNot(double angle) {
+        Bench arm = interferometer(SpinSystem.SPIN_HALF, false, angle).counter("c");
+        arm.wires.remove(new Experiment.Connection("z", 1, "x"));
+        Prediction p = checked(arm.wire("z", 1, "c").wire("c", 0, "x").solve());
+        assertEquals(0.5, p.at("c"), EPS);
+        assertEquals(0.5, p.at("x0"), EPS);
+
+        Bench joined = interferometer(SpinSystem.SPIN_HALF, false, angle).counter("c");
+        joined.wires.removeIf(w -> w.to().equals("x"));
+        p = checked(joined.wire("z", 1, "c").wire("m", 0, "c").wire("c", 0, "x").solve());
+        assertEquals(1, p.at("c"), EPS);
+        assertEquals((1 + Math.cos(angle / 2)) / 2, p.at("x0"), EPS);
+    }
+
     @ParameterizedTest
     @ValueSource(doubles = { 0, 0.5, 2 })
     void watchingRemovesTheFringes(double angle) {
