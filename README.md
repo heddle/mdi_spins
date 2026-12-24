@@ -1,13 +1,13 @@
 # MDI Spins
 
-Simulated Stern-Gerlach experiments with spin-1/2 and spin-1 atoms, built on
+Simulated Stern-Gerlach experiments with spin-1/2, spin-1 and SU(3) atoms, built on
 [MDI](https://github.com/heddle/mdi) and [MDI 3D](https://github.com/heddle/mdi-3D).
 
 ![A lab in which a magnet turns the spin, with its fringe plot and Bloch sphere](docs/bench.png)
 
 Build an experiment from analyzers, magnets and counters, send atoms through it
-one at a time or by the thousand, and compare the counts with theory. Ten labs
-lead from splitting a beam to joining spin-1 beams.
+one at a time or by the thousand, and compare the counts with theory. Eleven
+labs lead from splitting a beam to the three states of SU(3).
 
 ## Run the prebuilt download
 
@@ -70,7 +70,8 @@ The app does not ask about unsaved experiments when you quit.
 - A counter can go anywhere. Connect its output and it counts atoms and passes
   them on.
 - Select a device to change its settings in the panel. Double-click an analyzer
-  or magnet to step its direction through X, Y and Z.
+  or magnet to step its direction through X, Y and Z, or through the matrices of
+  SU(3).
 - Select a device or wire and press Delete to remove it. The gun always stays.
 - Send 1 to 10,000 atoms at a time, or press Go to keep them coming. A counter
   shows how many have reached it and a bar for their share of the atoms, with its
@@ -123,6 +124,14 @@ atoms go.
 - **A magnet** turns the spin by its angle about its direction, the same angle
   for spin 1/2 and spin 1. In the original SPINS one step of the magnet setting
   is 10 degrees for spin 1/2 and 5 degrees for spin 1.
+- **SU(3) atoms** have three states and no direction in space. An analyzer or
+  magnet is set to one of the eight Gell-Mann matrices instead. An analyzer sends
+  the value +1 up, 0 to the middle and -1 down. λ8 has only two values, so its
+  middle output stays empty, and states 1 and 2 leave together by the upper one.
+  A magnet turns the state by its angle about half the matrix, the usual SU(3)
+  convention, so one step of the original is 10 degrees.
+- **Sz** is the spin-1 z matrix, about which a magnet turns by the whole matrix.
+  The original SPINS uses it as its SU(3) number 8 in place of λ8.
 - **Unwatched beams** joined at the input of a device interfere. A **watched**
   analyzer records which way each atom went, so its beams do not.
 - **Joining beams** at an analyzer or magnet is allowed only if their spin

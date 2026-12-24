@@ -1,6 +1,9 @@
 package edu.cnu.mdi.spins.view;
 
 import edu.cnu.mdi.spins.model.Direction;
+import edu.cnu.mdi.spins.model.Generator;
+import edu.cnu.mdi.spins.model.Observable;
+import edu.cnu.mdi.spins.model.SpinSystem;
 
 /**
  * What can be set on a device. Each kind uses only some of it. Angles are in
@@ -11,13 +14,15 @@ import edu.cnu.mdi.spins.model.Direction;
  * @param turn    how far a magnet turns the spin
  * @param watched whether an analyzer records the output each atom takes
  * @param source  the state of the atoms from a gun
+ * @param generator what SU(3) atoms have in place of a direction
  */
-record Settings(double theta, double phi, double turn, boolean watched, Source source) {
+record Settings(double theta, double phi, double turn, boolean watched, Source source, Generator generator) {
 
-    static final Settings DEFAULT = new Settings(0, 0, 90, false, Source.RANDOM);
+    static final Settings DEFAULT = new Settings(0, 0, 90, false, Source.RANDOM,
+            Generator.LAMBDA_3);
 
     Settings along(double newTheta, double newPhi) {
-        return new Settings(newTheta, newPhi, turn, watched, source);
+        return new Settings(newTheta, newPhi, turn, watched, source, generator);
     }
 
     /** Along X, Y or Z, or along 90, 45 degrees for any other name. */
@@ -31,15 +36,42 @@ record Settings(double theta, double phi, double turn, boolean watched, Source s
     }
 
     Settings turning(double newTurn) {
-        return new Settings(theta, phi, newTurn, watched, source);
+        return new Settings(theta, phi, newTurn, watched, source, generator);
     }
 
     Settings watching(boolean newWatched) {
-        return new Settings(theta, phi, turn, newWatched, source);
+        return new Settings(theta, phi, turn, newWatched, source, generator);
     }
 
     Settings from(Source newSource) {
-        return new Settings(theta, phi, turn, watched, newSource);
+        return new Settings(theta, phi, turn, watched, newSource, generator);
+    }
+
+    Settings with(Generator newGenerator) {
+        return new Settings(theta, phi, turn, watched, source, newGenerator);
+    }
+
+    /** Along the next of X, Y and Z, or the next generator of SU(3). */
+    Settings next(SpinSystem system) {
+        if (system == SpinSystem.SU3) {
+            Generator[] all = Generator.values();
+            return with(all[(generator.ordinal() + 1) % all.length]);
+        }
+        return along(switch (axis()) {
+            case "X" -> "Y";
+            case "Y" -> "Z";
+            default -> "X";
+        });
+    }
+
+    /** What an analyzer measures or a magnet turns about. */
+    Observable observable(SpinSystem system) {
+        return system == SpinSystem.SU3 ? generator : direction();
+    }
+
+    /** A short name for {@link #observable}. */
+    String symbol(SpinSystem system) {
+        return system == SpinSystem.SU3 ? generator.symbol() : axis();
     }
 
     /** X, Y, Z, or n for any other direction. */

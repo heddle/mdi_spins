@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "title": "SU(3): three states",
+  "notes": "These atoms have three states but no direction in space. Each analyzer is set to a matrix, and sends its value +1 up, 0 to the middle and -1 down. Analyzer 1 is set to λ3, so only state 1 enters Analyzer 2, where λ1 mixes it with state 2. Now try Analyzer 2 at λ4, then λ6. Why does λ6 send every atom to the middle? Then try λ8, which has only two values.",
+  "hideTheory": false,
+  "system": "SU3",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 2.5, "y": 7, "source": "RANDOM"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 6.5, "y": 7, "theta": 0, "phi": 0},
+    {"name": "Analyzer 2", "kind": "ANALYZER", "x": 11, "y": 8, "theta": 0, "phi": 0, "generator": "LAMBDA_1"},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 16, "y": 11},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 16, "y": 8},
+    {"name": "Counter 3", "kind": "COUNTER", "x": 16, "y": 5}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Analyzer 2"},
+    {"from": "Analyzer 2", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 2", "output": "MIDDLE", "to": "Counter 2"},
+    {"from": "Analyzer 2", "output": "DOWN", "to": "Counter 3"}
+  ]
+}

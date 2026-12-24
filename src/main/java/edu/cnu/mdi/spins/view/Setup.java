@@ -13,6 +13,7 @@ import java.util.Set;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
+import edu.cnu.mdi.spins.model.Generator;
 import edu.cnu.mdi.spins.model.SpinSystem;
 
 /**
@@ -32,7 +33,7 @@ record Setup(int version, String title, String notes, boolean hideTheory, SpinSy
 
     /** A device. Settings that its kind does not use, or that have their usual value, may be left out. */
     record Placed(String name, Kind kind, double x, double y, Double theta, Double phi, Double turn,
-            Boolean watched, Source source) {
+            Boolean watched, Source source, Generator generator) {
 
         static Placed of(String name, Kind kind, double x, double y, Settings s) {
             boolean directed = kind.hasAxis() || kind == Kind.GUN && s.source() == Source.UP;
@@ -40,14 +41,16 @@ record Setup(int version, String title, String notes, boolean hideTheory, SpinSy
                     directed ? s.theta() : null, directed ? s.phi() : null,
                     kind == Kind.MAGNET ? s.turn() : null,
                     kind == Kind.ANALYZER && s.watched() ? true : null,
-                    kind == Kind.GUN ? s.source() : null);
+                    kind == Kind.GUN ? s.source() : null,
+                    directed && s.generator() != Settings.DEFAULT.generator() ? s.generator() : null);
         }
 
         Settings settings() {
             Settings usual = Settings.DEFAULT;
             return new Settings(theta == null ? usual.theta() : theta, phi == null ? usual.phi() : phi,
                     turn == null ? usual.turn() : turn, watched == null ? usual.watched() : watched,
-                    source == null ? usual.source() : source);
+                    source == null ? usual.source() : source,
+                    generator == null ? usual.generator() : generator);
         }
     }
 
@@ -98,6 +101,8 @@ record Setup(int version, String title, String notes, boolean hideTheory, SpinSy
             require(Double.isFinite(device.x) && Double.isFinite(device.y)
                     && s.theta() >= 0 && s.theta() <= 180 && s.phi() >= 0 && s.phi() <= 360
                     && s.turn() >= 0 && s.turn() <= 720, device.name + " has a setting that is out of range");
+            require(device.kind != Kind.GUN || s.source() != Source.UP || s.generator().hasTopState(),
+                    device.name + " cannot make atoms in the top state of " + s.generator().symbol());
         }
         require(devices.stream().filter(d -> d.kind == Kind.GUN).count() == 1, "There must be exactly one gun");
 

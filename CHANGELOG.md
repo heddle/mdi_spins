@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- SU(3): atoms with three states, analyzers and magnets set to the Gell-Mann
+  matrices, and a lab to introduce them. The original's number 8 is here as Sz,
+  beside the real λ8. Earlier versions cannot open SU(3) experiments.
+
 ## [0.1.3] - 2026-12-24
 
 - A counter has an output. Connect it and the counter passes atoms on, so it can

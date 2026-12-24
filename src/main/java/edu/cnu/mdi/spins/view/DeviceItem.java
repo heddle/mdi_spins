@@ -75,9 +75,10 @@ final class DeviceItem extends PathBasedItem {
     Device device() {
         String id = getDisplayName();
         return switch (kind) {
-            case GUN -> new Device.Gun(id, settings.source().state(bench.system(), settings.direction()));
-            case ANALYZER -> new Device.Analyzer(id, settings.direction(), settings.watched());
-            case MAGNET -> new Device.Magnet(id, settings.direction(), Math.toRadians(settings.turn()));
+            case GUN -> new Device.Gun(id, settings.source().state(bench.system(), settings.observable(bench.system())));
+            case ANALYZER -> new Device.Analyzer(id, settings.observable(bench.system()), settings.watched());
+            case MAGNET -> new Device.Magnet(id, settings.observable(bench.system()),
+                    Math.toRadians(settings.turn()));
             case COUNTER -> new Device.Counter(id);
         };
     }
@@ -202,14 +203,10 @@ final class DeviceItem extends PathBasedItem {
                 instanceof DeviceItem device ? device : null;
     }
 
-    /** Steps through X, Y and Z. */
+    /** Steps through X, Y and Z, or the generators of SU(3). */
     @Override
     public void doubleClicked(MouseEvent event) {
-        bench.change(this, settings.along(switch (settings.axis()) {
-            case "X" -> "Y";
-            case "Y" -> "Z";
-            default -> "X";
-        }));
+        bench.change(this, settings.next(bench.system()));
     }
 
     // ------------------------------------------------------------------- undo
@@ -233,7 +230,7 @@ final class DeviceItem extends PathBasedItem {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             Rectangle r = getBounds(container);
-            DeviceArt.draw(g, r, kind, settings, ports(), bench.lastSeen(this));
+            DeviceArt.draw(g, r, kind, settings, bench.system(), bench.lastSeen(this));
             if (kind == Kind.COUNTER) {
                 DeviceArt.drawReading(g, r, bench.tally(), getDisplayName(),
                         bench.theoryShown() ? bench.probability(this) : Double.NaN);

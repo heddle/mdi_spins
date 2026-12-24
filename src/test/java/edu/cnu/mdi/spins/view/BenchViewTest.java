@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import edu.cnu.mdi.container.BaseToolHandler;
 import edu.cnu.mdi.graphics.toolbar.BaseToolBar;
 import edu.cnu.mdi.graphics.toolbar.GestureContext;
+import edu.cnu.mdi.spins.model.Generator;
 import edu.cnu.mdi.spins.model.SpinSystem;
 
 class BenchViewTest {
@@ -251,6 +252,30 @@ class BenchViewTest {
             mouse(MouseEvent.MOUSE_DRAGGED, pixel(8, 9));
             release(pixel(8, 9));
             assertPosition(device("Analyzer 1"), 8, 9);
+        });
+    }
+
+    @Test
+    void changingToSu3AndBackKeepsBothKindsOfSetting() throws Exception {
+        onEdt(() -> {
+            DeviceItem analyzer = device("Analyzer 1");
+            bench.change(analyzer, analyzer.settings().along("X"));
+            bench.setSystem(SpinSystem.SU3);
+            assertEquals("\u03bb3", analyzer.settings().symbol(bench.system()));
+            analyzer.doubleClicked(null);
+            assertEquals("\u03bb4", analyzer.settings().symbol(bench.system()));
+            assertNull(bench.problem());
+
+            select(device("Gun"));
+            view.settings().source.setSelectedItem(Source.UP);
+            assertEquals(Generator.values().length - 1, view.settings().generator.getItemCount());
+            view.settings().generator.setSelectedItem(Generator.LAMBDA_1);
+            // Lambda 1 up into lambda 4: a quarter up, a quarter down, and half in the middle.
+            assertEquals(0.25, at("Counter 1"), EPS);
+            assertEquals(0.5, bench.prediction().lost(), EPS);
+
+            bench.setSystem(SpinSystem.SPIN_HALF);
+            assertEquals("X", analyzer.settings().symbol(bench.system()));
         });
     }
 

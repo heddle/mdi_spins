@@ -193,6 +193,14 @@ public final class DesktopSmoke {
         edt(() -> menuItem("Labs", 9).doClick());
         screenshot("10-lab-spin-1");
 
+        edt(() -> menuItem("Labs", 10).doClick());
+        pause();
+        click(device("Analyzer 2").getFocusPoint(view.container()), 1);
+        screenshot("10a-su3");
+        edt(() -> view.settings().generator.setSelectedItem(edu.cnu.mdi.spins.model.Generator.LAMBDA_8));
+        edt(() -> button("1000").doClick());
+        screenshot("10b-su3-lambda-8");
+
         // The Bloch sphere, with a magnet turning the spin.
         edt(() -> menuItem("Labs", 5).doClick());
         edt(() -> button("Bloch sphere").doClick());

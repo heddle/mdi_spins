@@ -73,6 +73,7 @@ public final class BenchView extends BaseView {
     private final JLabel hint = new JLabel();
     private final JRadioButton half = new JRadioButton("Spin 1/2");
     private final JRadioButton one = new JRadioButton("Spin 1");
+    private final JRadioButton su3 = new JRadioButton("SU(3)");
     private final JLabel status = new JLabel();
     private final JButton undo = button("Undo");
     private final JButton redo = button("Redo");
@@ -343,6 +344,7 @@ public final class BenchView extends BaseView {
         settings.show(bench.selected() instanceof DeviceItem device ? device : null);
         half.setSelected(bench.system() == SpinSystem.SPIN_HALF);
         one.setSelected(bench.system() == SpinSystem.SPIN_ONE);
+        su3.setSelected(bench.system() == SpinSystem.SU3);
         palette.values().forEach(Component::repaint);
         theory.setSelected(bench.theoryShown());
         updateGuide();
@@ -427,11 +429,15 @@ public final class BenchView extends BaseView {
         ButtonGroup group = new ButtonGroup();
         group.add(half);
         group.add(one);
+        group.add(su3);
         half.addActionListener(e -> bench.setSystem(SpinSystem.SPIN_HALF));
         one.addActionListener(e -> bench.setSystem(SpinSystem.SPIN_ONE));
-        JPanel systems = new JPanel(new GridLayout(1, 2));
-        systems.add(half);
-        systems.add(one);
+        su3.addActionListener(e -> bench.setSystem(SpinSystem.SU3));
+        su3.setToolTipText("Three states mixed by the Gell-Mann matrices");
+        JPanel systems = new JPanel(new BorderLayout());
+        systems.add(half, BorderLayout.WEST);
+        systems.add(one, BorderLayout.CENTER);
+        systems.add(su3, BorderLayout.EAST);
         systems.setMaximumSize(new Dimension(PANEL_WIDTH, systems.getPreferredSize().height));
         add(panel, systems);
         panel.add(Box.createVerticalStrut(8));

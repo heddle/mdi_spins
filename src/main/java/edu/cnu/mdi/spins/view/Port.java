@@ -23,7 +23,7 @@ enum Port {
     static List<Port> of(Kind kind, SpinSystem system) {
         return switch (kind) {
             case GUN, MAGNET, COUNTER -> List.of(OUT);
-            case ANALYZER -> system == SpinSystem.SPIN_HALF ? List.of(UP, DOWN) : List.of(UP, MIDDLE, DOWN);
+            case ANALYZER -> system.dimension() == 2 ? List.of(UP, DOWN) : List.of(UP, MIDDLE, DOWN);
         };
     }
 }

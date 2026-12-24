@@ -17,6 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import edu.cnu.mdi.spins.model.Generator;
+
 class SetupTest {
 
     private static final double EPS = 1.0e-9;
@@ -38,7 +40,8 @@ class SetupTest {
     void theLabsGiveTheSharesTheirNotesPromise() throws Exception {
         double[][] expected = {
                 { 0.5, 0.5 }, { 0.5, 0 }, { 0.5, 0.5 }, { 0.25, 0.25 }, { 1, 0 }, { 0.75, 0.25 }, { 0, 1 },
-                null, { 1 / 3.0, 1 / 3.0, 1 / 3.0 }, { 1, 0, 0 } };
+                null, { 1 / 3.0, 1 / 3.0, 1 / 3.0 }, { 1, 0, 0 },
+                { 1 / 6.0, 0, 1 / 6.0 } };
         assertEquals(expected.length, labs.size());
         SwingUtilities.invokeAndWait(() -> {
             for (int i = 0; i < expected.length; i++) {
@@ -90,7 +93,24 @@ class SetupTest {
             view.container().deleteSelectedItemsUndoably();
             assertArrayEquals(new double[] { 0.25, 0, 0.25 }, shares(), EPS);
             assertEquals(0.5, bench.prediction().lost(), EPS);
+
+            bench.open("Open Lab", labs.get(10));
+            DeviceItem second = device("Analyzer 2");
+            bench.change(second, second.settings().with(Generator.LAMBDA_4));
+            assertArrayEquals(new double[] { 1 / 6.0, 0, 1 / 6.0 }, shares(), EPS);
+            bench.change(second, second.settings().with(Generator.LAMBDA_6));
+            assertArrayEquals(new double[] { 0, 1 / 3.0, 0 }, shares(), EPS);
+            bench.change(second, second.settings().with(Generator.LAMBDA_8));
+            assertArrayEquals(new double[] { 1 / 3.0, 0, 0 }, shares(), EPS);
         });
+    }
+
+    @Test
+    void aGunCannotMakeTheTopStateOfLambdaEight(@TempDir Path folder) throws Exception {
+        Path good = folder.resolve("good.json");
+        labs.get(10).write(good);
+        refuse(folder, change(Files.readString(good), "\"source\": \"RANDOM\"",
+                "\"source\": \"UP\", \"generator\": \"LAMBDA_8\""), "top state");
     }
 
     @Test

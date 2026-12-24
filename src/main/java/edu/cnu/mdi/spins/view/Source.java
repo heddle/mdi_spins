@@ -1,7 +1,7 @@
 package edu.cnu.mdi.spins.view;
 
-import edu.cnu.mdi.spins.model.Direction;
 import edu.cnu.mdi.spins.model.InitialState;
+import edu.cnu.mdi.spins.model.Observable;
 import edu.cnu.mdi.spins.model.SpinSystem;
 
 /** The choices for the state of the atoms leaving the gun. */
@@ -19,11 +19,11 @@ enum Source {
         this.label = label;
     }
 
-    /** @param direction used only by {@link #UP} */
-    InitialState state(SpinSystem system, Direction direction) {
+    /** @param observable used only by {@link #UP} */
+    InitialState state(SpinSystem system, Observable observable) {
         return switch (this) {
             case RANDOM -> InitialState.random(system);
-            case UP -> InitialState.pure(system.eigenstate(direction, 0));
+            case UP -> InitialState.pure(system.topState(observable));
             default -> InitialState.unknowns(system).get(ordinal() - UNKNOWN_1.ordinal());
         };
     }

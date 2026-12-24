@@ -36,7 +36,7 @@ public final class ReleaseDesktopSmoke {
     private static final String STARTUP = "startup";
     // The macOS release job retries this status once.
     private static final int STARTUP_TIMEOUT = 75;
-    private static final int LABS = 10;
+    private static final int LABS = 11;
 
     private static String phase = STARTUP;
     private static SpinsApp app;

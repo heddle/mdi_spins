@@ -3,19 +3,25 @@ package edu.cnu.mdi.spins.view;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.util.Arrays;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 
 import edu.cnu.mdi.item.ItemState;
+import edu.cnu.mdi.spins.model.Generator;
+import edu.cnu.mdi.spins.model.SpinSystem;
 
 /** Shows and changes the settings of the selected device. */
 final class SettingsPanel extends JPanel {
@@ -40,7 +46,10 @@ final class SettingsPanel extends JPanel {
     final JCheckBox watched = new JCheckBox("Watch which way atoms go");
 
     private final JComponent sourceRow = row("Atoms", source);
+    final JComboBox<Generator> generator = new JComboBox<>(Generator.values());
+    private final JLabel meaning = new JLabel();
     private final JComponent axisRow = row("Along", axis);
+    private final JComponent generatorRow = row("Matrix", generator);
     private final JComponent thetaRow = row("Polar \u03b8\u00b0", theta);
     private final JComponent phiRow = row("Azimuth \u03c6\u00b0", phi);
     private final JComponent turnRow = row("Turn\u00b0", turn);
@@ -49,7 +58,7 @@ final class SettingsPanel extends JPanel {
         this.bench = bench;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
-        for (JComponent c : new JComponent[] { title, sourceRow, axisRow, thetaRow, phiRow, turnRow, slider,
+        for (JComponent c : new JComponent[] { title, sourceRow, generatorRow, meaning, axisRow, thetaRow, phiRow, turnRow, slider,
                 watched }) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
             add(c);
@@ -59,6 +68,29 @@ final class SettingsPanel extends JPanel {
                 : item.settings().from((Source) source.getSelectedItem())));
         axis.addActionListener(e -> change(item == null ? null
                 : item.settings().along((String) axis.getSelectedItem())));
+        generator.addActionListener(e -> change(item == null ? null
+                : item.settings().with((Generator) generator.getSelectedItem())));
+        generator.setRenderer(new DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected,
+                    boolean focused) {
+                return super.getListCellRendererComponent(list,
+                        value instanceof Generator g ? g.symbol() : value, index, selected, focused);
+            }
+        });
+        source.setRenderer(new DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected,
+                    boolean focused) {
+                return super.getListCellRendererComponent(list,
+                        value == Source.UP && bench.system() == SpinSystem.SU3 ? "Top state of a matrix" : value,
+                        index, selected, focused);
+            }
+        });
         theta.addChangeListener(e -> changeDirection());
         phi.addChangeListener(e -> changeDirection());
         turn.addChangeListener(e -> change(item == null ? null
@@ -78,6 +110,17 @@ final class SettingsPanel extends JPanel {
         row.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
         return row;
+    }
+
+    private static String meaning(Generator generator) {
+        return switch (generator) {
+            case LAMBDA_1, LAMBDA_2 -> "Mixes states 1 and 2.";
+            case LAMBDA_3 -> "Separates states 1 and 2.";
+            case LAMBDA_4, LAMBDA_5 -> "Mixes states 1 and 3.";
+            case LAMBDA_6, LAMBDA_7 -> "Mixes states 2 and 3.";
+            case LAMBDA_8 -> "Separates state 3 from 1 and 2. Nothing leaves by the middle.";
+            case SPIN_Z -> "Separates states 1 and 3, like spin 1 along Z.";
+        };
     }
 
     private void changeDirection() {
@@ -122,6 +165,13 @@ final class SettingsPanel extends JPanel {
             title.setText(device == null ? "Select a device to change it." : "<html><b>" + device.getDisplayName()
                     + "</b></html>");
             source.setSelectedItem(s.source());
+            // Lambda 8 has no single top state for a gun to make.
+            boolean all = kind != Kind.GUN;
+            if (all != (generator.getItemCount() == Generator.values().length)) {
+                generator.setModel(new DefaultComboBoxModel<>(Arrays.stream(Generator.values())
+                        .filter(g -> all || g.hasTopState()).toArray(Generator[]::new)));
+            }
+            generator.setSelectedItem(s.generator());
             axis.setSelectedItem(s.axis().equals("n") ? "Other" : s.axis());
             theta.setValue(s.theta());
             phi.setValue(s.phi());
@@ -131,9 +181,13 @@ final class SettingsPanel extends JPanel {
 
             boolean direction = kind != null && (kind.hasAxis() || kind == Kind.GUN && s.source() == Source.UP);
             sourceRow.setVisible(kind == Kind.GUN);
-            axisRow.setVisible(direction);
-            thetaRow.setVisible(direction);
-            phiRow.setVisible(direction);
+            boolean su3 = bench.system() == SpinSystem.SU3;
+            generatorRow.setVisible(direction && su3);
+            meaning.setVisible(direction && su3);
+            meaning.setText("<html><div style='width:170px'>" + meaning(s.generator()) + "</div></html>");
+            axisRow.setVisible(direction && !su3);
+            thetaRow.setVisible(direction && !su3);
+            phiRow.setVisible(direction && !su3);
             turnRow.setVisible(kind == Kind.MAGNET);
             slider.setVisible(kind == Kind.MAGNET);
             watched.setVisible(kind == Kind.ANALYZER);

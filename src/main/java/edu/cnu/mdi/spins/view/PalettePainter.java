@@ -36,7 +36,7 @@ final class PalettePainter implements ButtonPainter {
             int height = (int) (kind.height * scale);
             DeviceArt.draw(g, new Rectangle(space.x + (space.width - width) / 2,
                     space.y + (space.height - height) / 2, width, height), kind, Settings.DEFAULT,
-                    Port.of(kind, bench.system()), null);
+                    bench.system(), null);
         });
     }
 

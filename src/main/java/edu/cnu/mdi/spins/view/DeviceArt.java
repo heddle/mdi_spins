@@ -12,6 +12,7 @@ import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 
+import edu.cnu.mdi.spins.model.SpinSystem;
 import edu.cnu.mdi.spins.sim.Tally;
 
 /** Draws devices, on the bench and on the palette. */
@@ -37,12 +38,12 @@ final class DeviceArt {
     }
 
     /** @param lit an analyzer's output to light up, or {@code null} */
-    static void draw(Graphics2D g, Rectangle r, Kind kind, Settings settings, List<Port> ports,
+    static void draw(Graphics2D g, Rectangle r, Kind kind, Settings settings, SpinSystem system,
             Port lit) {
         switch (kind) {
-            case GUN -> drawGun(g, r, settings);
-            case ANALYZER -> drawAnalyzer(g, r, settings, ports, lit);
-            case MAGNET -> drawMagnet(g, r, settings);
+            case GUN -> drawGun(g, r, settings, system);
+            case ANALYZER -> drawAnalyzer(g, r, settings, system, lit);
+            case MAGNET -> drawMagnet(g, r, settings, system);
             case COUNTER -> drawCounter(g, r);
         }
     }
@@ -54,23 +55,24 @@ final class DeviceArt {
         g.drawString(name, r.x + (r.width - metrics.stringWidth(name)) / 2, r.y + r.height + metrics.getAscent() + 6);
     }
 
-    private static void drawGun(Graphics2D g, Rectangle r, Settings settings) {
+    private static void drawGun(Graphics2D g, Rectangle r, Settings settings, SpinSystem system) {
         body(g, r, GUN);
         String text = switch (settings.source()) {
             case RANDOM -> "Random";
-            case UP -> "+" + settings.axis();
+            case UP -> "+" + settings.symbol(system);
             default -> "? " + (settings.source().ordinal() - Source.UNKNOWN_1.ordinal() + 1);
         };
         g.setColor(Color.WHITE);
         center(g, text, r.getCenterX(), r.getCenterY(), r.height * 0.34f);
     }
 
-    private static void drawAnalyzer(Graphics2D g, Rectangle r, Settings settings, List<Port> ports,
+    private static void drawAnalyzer(Graphics2D g, Rectangle r, Settings settings, SpinSystem system,
             Port lit) {
+        List<Port> ports = Port.of(Kind.ANALYZER, system);
         body(g, r, ANALYZER);
         double split = r.x + r.width * PORTS_START;
         g.setColor(Color.WHITE);
-        center(g, settings.axis(), r.x + r.width * 0.32, r.getCenterY(), r.height * 0.42f);
+        center(g, settings.symbol(system), r.x + r.width * 0.32, r.getCenterY(), r.height * 0.42f);
 
         double each = (double) r.height / ports.size();
         for (int i = 0; i < ports.size(); i++) {
@@ -110,10 +112,10 @@ final class DeviceArt {
         g.fill(new java.awt.geom.Ellipse2D.Double(x - pupil, y - pupil, 2 * pupil, 2 * pupil));
     }
 
-    private static void drawMagnet(Graphics2D g, Rectangle r, Settings settings) {
+    private static void drawMagnet(Graphics2D g, Rectangle r, Settings settings, SpinSystem system) {
         body(g, r, MAGNET);
         g.setColor(Color.WHITE);
-        center(g, settings.axis(), r.x + r.width * 0.24, r.getCenterY(), r.height * 0.5f);
+        center(g, settings.symbol(system), r.x + r.width * 0.24, r.getCenterY(), r.height * 0.5f);
         center(g, number(settings.turn()) + "\u00b0", r.x + r.width * 0.68, r.getCenterY(), r.height * 0.36f);
     }
 
