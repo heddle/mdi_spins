@@ -20,6 +20,7 @@ import edu.cnu.mdi.mdi3D.panel.Panel3D;
 import edu.cnu.mdi.mdi3D.panel.Support3D;
 import edu.cnu.mdi.spins.view.BlochScene.Point;
 import edu.cnu.mdi.util.PropertyUtils;
+import edu.cnu.mdi.view.AbstractViewInfo;
 import edu.cnu.mdi.view.BaseView;
 
 /**
@@ -87,7 +88,10 @@ public final class BlochView extends BaseView {
         JPanel south = new JPanel(new BorderLayout(0, 2));
         south.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         south.add(caption, BorderLayout.CENTER);
-        south.add(keep, BorderLayout.SOUTH);
+        JPanel bottom = new JPanel(new BorderLayout());
+        bottom.add(keep, BorderLayout.CENTER);
+        bottom.add(getInfoButton(), BorderLayout.EAST);
+        south.add(bottom, BorderLayout.SOUTH);
         add(south, BorderLayout.SOUTH);
 
         bench.addListener(this::update);
@@ -111,6 +115,16 @@ public final class BlochView extends BaseView {
 
     BlochScene scene() {
         return arrows.scene;
+    }
+
+    @Override
+    public AbstractViewInfo getViewInfo() {
+        return new BlochViewInfo();
+    }
+
+    @Override
+    public void viewInfo() {
+        SpinsInfo.show(this);
     }
 
     @Override

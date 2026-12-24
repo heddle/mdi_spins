@@ -56,6 +56,7 @@ import edu.cnu.mdi.graphics.toolbar.ToolBits;
 import edu.cnu.mdi.spins.model.SpinSystem;
 import edu.cnu.mdi.spins.sim.Tally;
 import edu.cnu.mdi.util.PropertyUtils;
+import edu.cnu.mdi.view.AbstractViewInfo;
 import edu.cnu.mdi.view.BaseView;
 
 /** The bench on which experiments are built, with a palette and settings beside it. */
@@ -113,7 +114,7 @@ public final class BenchView extends BaseView {
                 PropertyUtils.WIDTH, 1000,
                 PropertyUtils.HEIGHT, 700,
                 PropertyUtils.WORLDSYSTEM, WORLD,
-                PropertyUtils.TOOLBARBITS, ToolBits.POINTER | ToolBits.DELETE,
+                PropertyUtils.TOOLBARBITS, ToolBits.POINTER | ToolBits.DELETE | ToolBits.INFO,
                 PropertyUtils.VISIBLE, true);
 
         bench = new Bench(container(), getDefaultLayer());
@@ -410,6 +411,16 @@ public final class BenchView extends BaseView {
     /** A view of counts against the angle of a magnet on this bench. */
     public FringeView createFringeView() {
         return new FringeView(bench);
+    }
+
+    @Override
+    public AbstractViewInfo getViewInfo() {
+        return new BenchViewInfo();
+    }
+
+    @Override
+    public void viewInfo() {
+        SpinsInfo.show(this);
     }
 
     @Override

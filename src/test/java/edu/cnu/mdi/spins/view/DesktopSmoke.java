@@ -1,5 +1,8 @@
 package edu.cnu.mdi.spins.view;
 
+import edu.cnu.mdi.view.BaseView;
+import javax.swing.JEditorPane;
+import javax.swing.JDialog;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
@@ -249,6 +252,15 @@ public final class DesktopSmoke {
         });
         screenshot("13-bloch-down");
 
+        // The information pages share one dialog. Going back to a view must bring its own page back.
+        BaseView fringes = shown(FringeView.class);
+        BaseView sphere = shown(BlochView.class);
+        info(view, "The Bench", "14-info-bench");
+        info(fringes, "The Fringe Plot", "15-info-fringes");
+        info(sphere, "The Bloch Sphere", "16-info-sphere");
+        info(view, "The Bench", null);
+        screenshot("17-info-buttons");
+
         // Save and open through the menu and the file dialogs.
         Setup saved = bench.setup();
         File file = new File("target/smoke-experiment.json").getAbsoluteFile();
@@ -332,6 +344,73 @@ public final class DesktopSmoke {
             }
         });
         return shown[0];
+    }
+
+    private static <T extends BaseView> T shown(Class<T> type) throws Exception {
+        List<T> found = new ArrayList<>();
+        edt(() -> {
+            for (JInternalFrame frame : Desktop.getInstance().getAllFrames()) {
+                if (type.isInstance(frame)) {
+                    frame.setVisible(true);
+                    found.add(type.cast(frame));
+                }
+            }
+        });
+        check(found.size() == 1, "expected one " + type.getSimpleName());
+        return found.get(0);
+    }
+
+    /** Clicks a view's information button and checks the page. */
+    private static void info(BaseView from, String title, String picture) throws Exception {
+        edt(() -> infoButton(from).doClick());
+        pause();
+        edt(() -> {
+            List<JDialog> dialogs = new ArrayList<>();
+            for (Window window : Window.getWindows()) {
+                if (window instanceof JDialog dialog && dialog.isShowing()) {
+                    dialogs.add(dialog);
+                }
+            }
+            check(dialogs.size() == 1, "expected one dialog, found " + dialogs.size());
+            JEditorPane page = page(dialogs.get(0).getContentPane());
+            check(page.getText().contains(title), "the information is not about " + title);
+            if (picture != null) {
+                BufferedImage image = new BufferedImage(page.getWidth(), page.getHeight(), BufferedImage.TYPE_INT_RGB);
+                page.paint(image.getGraphics());
+                try {
+                    ImageIO.write(image, "png", new File("target/" + picture + ".png"));
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+        });
+    }
+
+    private static javax.swing.AbstractButton infoButton(Container root) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof javax.swing.AbstractButton button && button.getToolTipText() != null
+                    && button.getToolTipText().toLowerCase().contains("info")) {
+                return button;
+            }
+            javax.swing.AbstractButton found = child instanceof Container inside ? infoButton(inside) : null;
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    private static JEditorPane page(Container root) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof JEditorPane found) {
+                return found;
+            }
+            JEditorPane found = child instanceof Container inside ? page(inside) : null;
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     private static JMenuItem menuItem(String menu, int index) {

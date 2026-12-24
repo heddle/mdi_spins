@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- An information page for each view: how to use it, how to read it and the physics
+  behind it. Click the **i** button.
+
 ## [0.1.5] - 2026-12-24
 
 - **User state**: type the gun's state vector, along X, Y or Z for spin 1/2 and

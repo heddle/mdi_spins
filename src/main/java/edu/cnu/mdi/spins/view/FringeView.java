@@ -31,6 +31,7 @@ import edu.cnu.mdi.splot.pdata.PlotDataType;
 import edu.cnu.mdi.splot.plot.PlotCanvas;
 import edu.cnu.mdi.splot.plot.PlotPanel;
 import edu.cnu.mdi.util.PropertyUtils;
+import edu.cnu.mdi.view.AbstractViewInfo;
 import edu.cnu.mdi.view.BaseView;
 
 /**
@@ -101,7 +102,10 @@ public final class FringeView extends BaseView {
         controls.add(atoms);
         controls.add(new JLabel("atoms per angle"));
         controls.add(measure);
-        add(controls, BorderLayout.NORTH);
+        JPanel north = new JPanel(new BorderLayout());
+        north.add(controls, BorderLayout.CENTER);
+        north.add(getInfoButton(), BorderLayout.EAST);
+        add(north, BorderLayout.NORTH);
         add(new PlotPanel(canvas, PlotPanel.BARE), BorderLayout.CENTER);
         add(note, BorderLayout.SOUTH);
         canvas.standUp();
@@ -212,6 +216,16 @@ public final class FringeView extends BaseView {
     /** The numbers of points drawn: theory, then measured. */
     int[] points() {
         return new int[] { theory.length(), measured.length() };
+    }
+
+    @Override
+    public AbstractViewInfo getViewInfo() {
+        return new FringeViewInfo();
+    }
+
+    @Override
+    public void viewInfo() {
+        SpinsInfo.show(this);
     }
 
     @Override

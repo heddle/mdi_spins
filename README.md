@@ -88,6 +88,8 @@ The app does not ask about unsaved experiments when you quit.
   magnet. **Measure** sends atoms at every 20 degrees.
 - **Bloch sphere** shows the spin of the atoms at the selected device or wire
   (below).
+- Click the **i** button on any view for a page about how to use it, how to read it
+  and the physics behind it.
 - Undo and redo with the buttons or Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z.
 
 The predictions follow every change. If beams meet that cannot be joined, the
