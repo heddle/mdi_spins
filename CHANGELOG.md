@@ -9,3 +9,5 @@
 - Atoms: send them singly, in batches or continuously, and compare the counts
   with theory. A plot shows the counts against the angle of a magnet.
 - Save and open experiments, and ten labs with notes. Opening can be undone.
+- A Bloch sphere in 3D shows the spin of the atoms at any device or wire, for
+  spin 1/2.

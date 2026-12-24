@@ -157,6 +157,29 @@ public final class DesktopSmoke {
         edt(() -> menuItem("Labs", 9).doClick());
         screenshot("10-lab-spin-1");
 
+        // The Bloch sphere, with a magnet turning the spin.
+        edt(() -> menuItem("Labs", 5).doClick());
+        edt(() -> button("Bloch sphere").doClick());
+        for (int i = 0; i < 50 && !sphereShown(); i++) {
+            pause();
+        }
+        check(sphereShown(), "the Bloch sphere did not open");
+        edt(() -> bench.change(device("Magnet 1"), device("Magnet 1").settings().turning(120)));
+        click(device("Magnet 1").getFocusPoint(view.container()), 1);
+        pause();
+        screenshot("11-bloch-magnet");
+        edt(() -> menuItem("Labs", 6).doClick());
+        pause();
+        click(device("Analyzer 2").getFocusPoint(view.container()), 1);
+        edt(() -> bench.change(device("Magnet 1"), device("Magnet 1").settings().turning(60)));
+        screenshot("12-bloch-joined");
+        edt(() -> {
+            view.container().selectAllItems(false);
+            WireItem down = bench.wires().stream().filter(w -> w.port() == Port.DOWN).findFirst().orElseThrow();
+            down.getLayer().selectItem(down, true);
+        });
+        screenshot("13-bloch-down");
+
         // Save and open through the menu and the file dialogs.
         Setup saved = bench.setup();
         File file = new File("target/smoke-experiment.json").getAbsoluteFile();
@@ -230,6 +253,16 @@ public final class DesktopSmoke {
             }
             mouse(MouseEvent.MOUSE_RELEASED, b, 1);
         });
+    }
+
+    private static boolean sphereShown() throws Exception {
+        boolean[] shown = new boolean[1];
+        edt(() -> {
+            for (JInternalFrame frame : Desktop.getInstance().getAllFrames()) {
+                shown[0] |= frame instanceof BlochView && frame.isShowing();
+            }
+        });
+        return shown[0];
     }
 
     private static JMenuItem menuItem(String menu, int index) {

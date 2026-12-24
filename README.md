@@ -1,9 +1,9 @@
 # MDI Spins
 
 Simulated Stern-Gerlach experiments with spin-1/2 and spin-1 atoms, built on
-[MDI](https://github.com/heddle/mdi).
+[MDI](https://github.com/heddle/mdi) and [MDI 3D](https://github.com/heddle/mdi-3D).
 
-![The lab in which a magnet turns the spin by 360 degrees in one arm, and its fringes](docs/bench.png)
+![A lab in which a magnet turns the spin, with its fringe plot and Bloch sphere](docs/bench.png)
 
 Build an experiment from analyzers, magnets and counters, send atoms through it
 one at a time or by the thousand, and compare the counts with theory. Ten labs
@@ -55,6 +55,8 @@ The app does not ask about unsaved experiments when you quit.
   longer interfere.
 - **Fringe plot** draws the share of atoms at a counter against the angle of a
   magnet. **Measure** sends atoms at every 20 degrees.
+- **Bloch sphere** shows the spin of the atoms at the selected device or wire
+  (below).
 - Undo and redo with the buttons or Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z.
 
 The predictions follow every change. If beams meet that cannot be joined, the
@@ -63,6 +65,24 @@ predictions go blank and the panel says where.
 The panel gives chi-squared for all the counts together, once at least 5 atoms
 are expected at every counter that can be reached. The p-value is how often a
 correct theory would do at least this badly.
+
+## The Bloch sphere
+
+For spin 1/2, the blue arrow is the spin of the atoms in the selected wire, or
+entering the selected analyzer or counter. It reaches the surface if every atom
+is in the same state, and is shorter if the states are mixed. Unpolarized atoms
+have no arrow, only a dot.
+
+- Select a magnet to see the spin before (pale) and after, with the magnet's axis
+  and the path of the turn in red.
+- Select an analyzer to see its axis in red and how it will split the atoms.
+- Tick **Keep showing this** to watch one device while you change another. In lab
+  7, keep Analyzer 2 on show and turn the magnet.
+- Drag to look from another side.
+
+It is part of the theory, so it is empty while **Show theory** is off. It needs
+OpenGL, which takes a few seconds to start the first time. Everything else works
+without it.
 
 ## The physics
 
@@ -82,6 +102,8 @@ atoms go.
   them otherwise, and the engine reports an error. The outputs of one analyzer
   qualify, also with magnets along the analyzer's own axis in the arms.
   A counter accepts any beams.
+- **The Bloch arrow** is the average of the Pauli matrices over the atoms in a
+  beam. `Engine.spins` gives it for every input and output.
 - **Outputs that are not connected** are reported as exits, so the
   probabilities always add up to 1.
 
@@ -91,7 +113,7 @@ atoms go.
 | --- | --- |
 | `edu.cnu.mdi.spins.model` | Experiments and the engine. No Swing. |
 | `edu.cnu.mdi.spins.sim` | Counting atoms, and scanning a magnet's angle. No Swing. |
-| `edu.cnu.mdi.spins.view` | The bench, its devices and wires, the fringe plot, saved experiments and labs. |
+| `edu.cnu.mdi.spins.view` | The bench, its devices and wires, the fringe plot, the Bloch sphere, saved experiments and labs. |
 
 The labs are saved experiments in `src/main/resources/labs`. A test checks that
 each gives the shares its notes promise.

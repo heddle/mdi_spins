@@ -49,7 +49,6 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import edu.cnu.mdi.component.DrawnToggleButton;
 import edu.cnu.mdi.container.BaseContainer;
 import edu.cnu.mdi.graphics.toolbar.ToolBits;
-import edu.cnu.mdi.item.AItem;
 import edu.cnu.mdi.spins.model.SpinSystem;
 import edu.cnu.mdi.spins.sim.Tally;
 import edu.cnu.mdi.util.PropertyUtils;
@@ -84,6 +83,7 @@ public final class BenchView extends BaseView {
     private final JTextArea notes = new JTextArea(2, 40);
     private JFileChooser chooser;
     private Runnable plotOpener = () -> { };
+    private Runnable sphereOpener = () -> { };
 
     /** How fast the gun runs. */
     private enum Rate {
@@ -297,8 +297,7 @@ public final class BenchView extends BaseView {
 
     /** Brings the panel up to date with the bench. */
     private void update() {
-        List<AItem> selected = container().getSelectedItems();
-        settings.show(selected.size() == 1 && selected.get(0) instanceof DeviceItem device ? device : null);
+        settings.show(bench.selected() instanceof DeviceItem device ? device : null);
         half.setSelected(bench.system() == SpinSystem.SPIN_HALF);
         one.setSelected(bench.system() == SpinSystem.SPIN_ONE);
         palette.values().forEach(Component::repaint);
@@ -348,6 +347,16 @@ public final class BenchView extends BaseView {
     /** Sets what the plot button does. */
     public void setPlotOpener(Runnable opener) {
         plotOpener = opener;
+    }
+
+    /** Sets what the Bloch sphere button does. */
+    public void setSphereOpener(Runnable opener) {
+        sphereOpener = opener;
+    }
+
+    /** A view of the spin at the device or wire selected on this bench. */
+    public BlochView createBlochView() {
+        return new BlochView(bench);
     }
 
     /** A view of counts against the angle of a magnet on this bench. */
@@ -445,14 +454,20 @@ public final class BenchView extends BaseView {
         JButton plot = button("Fringe plot");
         plot.setToolTipText("Plot counts against the angle of a magnet");
         plot.addActionListener(e -> plotOpener.run());
-        JPanel more = new JPanel(new GridLayout(1, 2, 4, 0));
-        more.add(reset);
-        more.add(plot);
+        JButton sphere = button("Bloch sphere");
+        sphere.setToolTipText("Show the spin at the selected device or wire");
+        sphere.addActionListener(e -> sphereOpener.run());
+        JPanel views = new JPanel(new GridLayout(1, 2, 4, 0));
+        views.add(plot);
+        views.add(sphere);
+        JPanel counts = new JPanel(new GridLayout(1, 2, 4, 0));
+        counts.add(theory);
+        counts.add(reset);
         theory.setFocusable(false);
         theory.addActionListener(e -> bench.showTheory(theory.isSelected()));
 
         add(controls, new JLabel("Send atoms"));
-        for (JComponent row : new JComponent[] { send, gun, more, theory }) {
+        for (JComponent row : new JComponent[] { send, gun, counts, views }) {
             controls.add(Box.createVerticalStrut(4));
             row.setMaximumSize(new Dimension(PANEL_WIDTH, row.getPreferredSize().height));
             add(controls, row);

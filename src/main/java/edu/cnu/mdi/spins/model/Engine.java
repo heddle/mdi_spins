@@ -30,6 +30,11 @@ public final class Engine {
     private record Beam(List<Sighting> sightings, Matrix matrix) {
     }
 
+    /** Told about the beams at each output of a device, and at its input as output -1. */
+    private interface Observer {
+        void see(String device, int output, List<Beam> beams, InitialState initial);
+    }
+
     private Engine() {
     }
 
@@ -38,6 +43,50 @@ public final class Engine {
      *                             without losing atoms
      */
     public static Prediction solve(Experiment experiment) {
+        return follow(experiment, (device, output, beams, initial) -> { });
+    }
+
+    /**
+     * Works out the spin of the atoms in every beam.
+     *
+     * @throws ExperimentException as {@link #solve} does
+     */
+    public static BeamSpins spins(Experiment experiment) {
+        if (experiment.system() != SpinSystem.SPIN_HALF) {
+            throw new IllegalArgumentException("Only spin 1/2 has a Bloch sphere");
+        }
+        Map<BeamSpins.Place, Polarization> spins = new HashMap<>();
+        follow(experiment, (device, output, beams, initial) -> {
+            Polarization spin = polarization(beams, initial);
+            if (spin != null) {
+                spins.put(new BeamSpins.Place(device, output), spin);
+            }
+        });
+        return new BeamSpins(spins);
+    }
+
+    /** Beams with different sightings, and the parts of a mixture, add without interfering. */
+    private static Polarization polarization(List<Beam> beams, InitialState initial) {
+        double share = 0;
+        double x = 0;
+        double y = 0;
+        double z = 0;
+        for (Beam beam : beams) {
+            for (InitialState.Component component : initial.components()) {
+                StateVector state = beam.matrix().times(component.state());
+                Complex up = state.get(0);
+                Complex down = state.get(1);
+                Complex cross = up.conjugate().times(down);
+                share += component.weight() * state.normSquared();
+                x += component.weight() * 2 * cross.re();
+                y += component.weight() * 2 * cross.im();
+                z += component.weight() * (up.normSquared() - down.normSquared());
+            }
+        }
+        return share < EPS ? null : new Polarization(share, x / share, y / share, z / share);
+    }
+
+    private static Prediction follow(Experiment experiment, Observer observer) {
         SpinSystem system = experiment.system();
         InitialState initial = null;
         Map<String, List<Beam>> arriving = new HashMap<>();
@@ -54,11 +103,15 @@ public final class Engine {
 
             if (device instanceof Device.Counter) {
                 // The atoms stop here, so there is nothing to join.
+                observer.see(device.id(), -1, in, initial);
                 addFates(fates, device.id(), -1, in, initial);
                 continue;
             }
+            in = join(device, in);
+            observer.see(device.id(), -1, in, initial);
             for (int output = 0; output < device.outputs(system); output++) {
-                List<Beam> out = pass(system, device, output, join(device, in));
+                List<Beam> out = pass(system, device, output, in);
+                observer.see(device.id(), output, out, initial);
                 String to = destination(experiment, device.id(), output);
                 if (to == null) {
                     addFates(fates, device.id(), output, out, initial);

@@ -92,6 +92,17 @@ final class Bench {
         return found;
     }
 
+    /** The device or wire that is selected, or {@code null} unless there is exactly one. */
+    AItem selected() {
+        List<AItem> selected = container.getSelectedItems();
+        return selected.size() == 1 ? selected.get(0) : null;
+    }
+
+    /** Whether a device or wire is on the bench and in use. */
+    boolean has(AItem item) {
+        return item instanceof WireItem wire ? wires().contains(wire) : devices().contains(item);
+    }
+
     // ---------------------------------------------------------------- changes
 
     DeviceItem place(Kind kind, double x, double y) {

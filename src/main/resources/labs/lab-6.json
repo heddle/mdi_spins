@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Turning the spin",
-  "notes": "The magnet turns the spin about Y, away from Z. Press Fringe plot, then Measure. At what angle does every atom come out down, and at what angle are they all up again? Set the magnet along Z instead: why does nothing happen?",
+  "notes": "The magnet turns the spin about Y, away from Z. Select it and press Bloch sphere to watch. Then press Fringe plot and Measure. At what angle does every atom come out down, and at what angle are they all up again? Set the magnet along Z instead: why does nothing happen?",
   "hideTheory": false,
   "system": "SPIN_HALF",
   "devices": [
