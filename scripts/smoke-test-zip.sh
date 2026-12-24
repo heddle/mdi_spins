@@ -12,8 +12,9 @@ java_bin="${JAVA_HOME:+$JAVA_HOME/bin/}"
 stage="$(mktemp -d "${TMPDIR:-/tmp}/mdi_spins-smoke.XXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
 
-unzip -tq "$zip"
-unzip -q "$zip" -d "$stage/release"
+# The JDK is always here, but unzip is not on every Windows runner.
+mkdir "$stage/release"
+(cd "$stage/release" && "${java_bin}jar" xf "$zip")
 jars=("$stage"/release/mdi_spins-*/mdi_spins.jar)
 if [[ ${#jars[@]} != 1 || ! -f "${jars[0]}" || ! -d "$(dirname "${jars[0]}")/lib" ]]; then
     printf 'Expected one extracted mdi_spins-*/mdi_spins.jar with a bundled lib directory.\n' >&2
