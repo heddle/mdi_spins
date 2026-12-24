@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-24
+
 - **User state**: type the gun's state vector, along X, Y or Z for spin 1/2 and
   spin 1. Earlier versions cannot open experiments that use this.
 - The panel scrolls if the window is too short for it.
