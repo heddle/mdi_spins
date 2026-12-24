@@ -19,6 +19,8 @@ env:
 permissions:
   contents: read
 
+# Java comes from Amazon Corretto. The Temurin download service was offline for a
+# security incident when this workflow was written.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,7 +33,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
-          distribution: temurin
+          distribution: corretto
           java-version: '17'
           cache: maven
       - name: Verify and package
@@ -58,7 +60,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
-          distribution: temurin
+          distribution: corretto
           java-version: '17'
       - name: Download runnable ZIP
         uses: actions/download-artifact@v8
@@ -89,7 +91,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
-          distribution: temurin
+          distribution: corretto
           java-version: '17'
       - name: Download runnable ZIP
         uses: actions/download-artifact@v8
@@ -124,10 +126,9 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
-          distribution: temurin
+          distribution: corretto
           architecture: ${{ matrix.architecture }}
-          # Use the Java 17 update verified on both hosted macOS architectures.
-          java-version: '17.0.12'
+          java-version: '17'
       - name: Download runnable ZIP
         uses: actions/download-artifact@v8
         with:
