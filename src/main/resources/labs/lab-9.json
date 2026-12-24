@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": "Spin 1",
+  "notes": "Spin-1 atoms split into three beams, a third in each when the atoms are random. Now select the gun and make the atoms spin up along X. The shares become 1/4, 1/2 and 1/4. Can you get them from the spin-1 states along X?",
+  "hideTheory": false,
+  "system": "SPIN_ONE",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 3, "y": 7, "source": "RANDOM"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 8, "y": 7, "theta": 0, "phi": 0},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 13.5, "y": 10.5},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 13.5, "y": 7},
+    {"name": "Counter 3", "kind": "COUNTER", "x": 13.5, "y": 3.5}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 1", "output": "MIDDLE", "to": "Counter 2"},
+    {"from": "Analyzer 1", "output": "DOWN", "to": "Counter 3"}
+  ]
+}

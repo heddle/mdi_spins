@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": "Measuring disturbs",
+  "notes": "Every atom starts spin up along Z. The middle of the bench keeps only those that are up along X, and then Z is measured again. Half of them are now down along Z. Does an atom keep its Z spin while its X spin is measured?",
+  "hideTheory": false,
+  "system": "SPIN_HALF",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 2.5, "y": 7, "theta": 0, "phi": 0, "source": "UP"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 6.5, "y": 7, "theta": 90, "phi": 0},
+    {"name": "Analyzer 2", "kind": "ANALYZER", "x": 11, "y": 8, "theta": 0, "phi": 0},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 16, "y": 10},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 16, "y": 6}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Analyzer 2"},
+    {"from": "Analyzer 2", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 2", "output": "DOWN", "to": "Counter 2"}
+  ]
+}

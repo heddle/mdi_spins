@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "title": "Measuring twice",
+  "notes": "The atoms that go up at the first analyzer enter a second one, also along Z. Predict the counts, then send 1,000. A second measurement along the same direction repeats the first. What do you expect if you wire the first analyzer's lower output instead?",
+  "hideTheory": false,
+  "system": "SPIN_HALF",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 2.5, "y": 7, "source": "RANDOM"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 6.5, "y": 7, "theta": 0, "phi": 0},
+    {"name": "Analyzer 2", "kind": "ANALYZER", "x": 11, "y": 8, "theta": 0, "phi": 0},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 16, "y": 10},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 16, "y": 6}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Analyzer 2"},
+    {"from": "Analyzer 2", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 2", "output": "DOWN", "to": "Counter 2"}
+  ]
+}

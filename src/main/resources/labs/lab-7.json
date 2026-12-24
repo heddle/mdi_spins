@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "A full turn is not enough",
+  "notes": "The magnet turns the spin by 360 degrees, but only in the upper beam. Without it every atom reaches Counter 1. With it they all reach Counter 2, so a full turn does change the state: it reverses its sign. Use Fringe plot to find the angle that restores it.",
+  "hideTheory": false,
+  "system": "SPIN_HALF",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 2.5, "y": 7, "theta": 90, "phi": 0, "source": "UP"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 6.5, "y": 7, "theta": 0, "phi": 0},
+    {"name": "Magnet 1", "kind": "MAGNET", "x": 10.5, "y": 10, "theta": 0, "phi": 0, "turn": 360},
+    {"name": "Analyzer 2", "kind": "ANALYZER", "x": 13.5, "y": 7, "theta": 90, "phi": 0},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 18, "y": 9},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 18, "y": 5}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Magnet 1"},
+    {"from": "Magnet 1", "output": "OUT", "to": "Analyzer 2"},
+    {"from": "Analyzer 1", "output": "DOWN", "to": "Analyzer 2"},
+    {"from": "Analyzer 2", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 2", "output": "DOWN", "to": "Counter 2"}
+  ]
+}

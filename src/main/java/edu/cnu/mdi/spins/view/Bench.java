@@ -2,14 +2,17 @@ package edu.cnu.mdi.spins.view;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 
 import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.CompoundEdit;
+import javax.swing.undo.UndoableEdit;
 
 import edu.cnu.mdi.container.BaseContainer;
 import edu.cnu.mdi.item.AItem;
@@ -38,6 +41,9 @@ final class Bench {
     private final Random random = new Random();
     private final Tally tally = new Tally();
 
+    /** What the experiment is and what to do with it. Either may be empty. */
+    private String title = "";
+    private String notes = "";
     private SpinSystem system = SpinSystem.SPIN_HALF;
     private Prediction prediction;
     private String problem;
@@ -167,37 +173,127 @@ final class Bench {
             return;
         }
         system = next;
-        container.recordEdit(new AbstractUndoableEdit() {
+        container.recordEdit(restoring("Change Atom", () -> system = previous, () -> system = next));
+        update();
+    }
+
+    private UndoableEdit restoring(String name, Runnable before, Runnable after) {
+        return new AbstractUndoableEdit() {
             private static final long serialVersionUID = 1L;
 
             @Override
             public void undo() {
                 super.undo();
-                system = previous;
+                before.run();
                 update();
             }
 
             @Override
             public void redo() {
                 super.redo();
-                system = next;
+                after.run();
                 update();
             }
 
             @Override
             public String getPresentationName() {
-                return "Change Atom";
+                return name;
             }
-        });
-        update();
+        };
     }
 
     /** Takes everything off the bench except the gun. */
     void clear() {
-        container.selectAllItems(true);
-        container.deleteSelectedItemsUndoably();
+        Setup now = setup();
+        open("Clear", new Setup(Setup.VERSION, "", "", !theoryShown, system,
+                now.devices().stream().filter(d -> d.kind() == Kind.GUN).toList(), List.of()));
+    }
+
+    // ------------------------------------------------------------------ saving
+
+    /** The experiment as it can be saved. */
+    Setup setup() {
+        return new Setup(Setup.VERSION, title, notes, !theoryShown, system,
+                devices().stream().map(d -> Setup.Placed.of(d.getDisplayName(), d.kind(),
+                        d.getFocus().x, d.getFocus().y, d.settings())).toList(),
+                wires().stream().map(wire -> new Setup.Wire(wire.from().getDisplayName(), wire.port(),
+                        wire.to().getDisplayName())).toList());
+    }
+
+    /**
+     * Sets out an experiment in place of the one on the bench. One undo brings
+     * the old one back.
+     *
+     * @param setup one that has been checked, as those from {@link Setup#parse} are
+     */
+    void open(String editName, Setup setup) {
         container.selectAllItems(false);
+        CompoundEdit edit = new CompoundEdit() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public String getPresentationName() {
+                return editName;
+            }
+        };
+        Setup old = setup();
+        Runnable after = () -> describe(setup);
+        after.run();
+        edit.addEdit(restoring(editName, () -> describe(old), after));
+
+        List<AItem> going = new ArrayList<>(attached());
+        devices().stream().filter(d -> d.kind() != Kind.GUN).forEach(going::add);
+        addTo(edit, ItemEdits.delete(container, going));
+
+        Map<String, DeviceItem> placed = new HashMap<>();
+        for (Setup.Placed device : setup.devices()) {
+            DeviceItem item = devices().stream().filter(d -> d.kind() == Kind.GUN && device.kind() == Kind.GUN)
+                    .findFirst().orElse(null);
+            if (item == null) {
+                item = new DeviceItem(devices, this, device.kind(), device.name(), device.x(), device.y());
+                item.setSettings(device.settings());
+                edit.addEdit(ItemEdits.created(editName, container, item));
+            } else {
+                // The gun stays on the bench and only moves.
+                ItemState before = item.captureState();
+                item.setDisplayName(device.name());
+                item.place(device.x(), device.y());
+                item.setSettings(device.settings());
+                addTo(edit, ItemEdits.changedStates(editName, container, List.of(item),
+                        Collections.singletonList(before), ItemChangeType.MODIFIED));
+            }
+            placed.put(device.name(), item);
+        }
+        for (Setup.Wire wire : setup.wires()) {
+            edit.addEdit(ItemEdits.created(editName, container,
+                    new WireItem(wires, placed.get(wire.from()), wire.output(), placed.get(wire.to()))));
+        }
+        edit.end();
+        container.recordEdit(edit);
+        tally.clear();
         update();
+    }
+
+    private static void addTo(CompoundEdit edit, UndoableEdit part) {
+        // MDI gives no edit when nothing changed.
+        if (part != null) {
+            edit.addEdit(part);
+        }
+    }
+
+    private void describe(Setup setup) {
+        title = setup.title();
+        notes = setup.notes();
+        system = setup.system();
+        theoryShown = !setup.hideTheory();
+    }
+
+    String title() {
+        return title;
+    }
+
+    String notes() {
+        return notes;
     }
 
     // ------------------------------------------------------------- experiment

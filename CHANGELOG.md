@@ -8,3 +8,4 @@
   probabilities at once, with undo and redo.
 - Atoms: send them singly, in batches or continuously, and compare the counts
   with theory. A plot shows the counts against the angle of a magnet.
+- Save and open experiments, and ten labs with notes. Opening can be undone.

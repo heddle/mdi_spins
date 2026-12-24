@@ -2,12 +2,15 @@ package edu.cnu.mdi.spins;
 
 import java.beans.PropertyVetoException;
 
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
 
 import edu.cnu.mdi.app.BaseMDIApplication;
 import edu.cnu.mdi.desktop.Desktop;
 import edu.cnu.mdi.spins.view.BenchView;
 import edu.cnu.mdi.spins.view.FringeView;
+import edu.cnu.mdi.ui.menu.MenuManager;
 import edu.cnu.mdi.util.PropertyUtils;
 
 /** MDI Spins: Stern-Gerlach experiments built from devices on a bench. */
@@ -25,6 +28,13 @@ public final class SpinsApp extends BaseMDIApplication {
         bench = new BenchView();
         fringes = bench.createFringeView();
         bench.setPlotOpener(this::showFringes);
+        JMenu file = MenuManager.getInstance().getFileMenu();
+        int place = 0;
+        for (JMenuItem item : bench.fileItems()) {
+            file.insert(item, place++);
+        }
+        file.insertSeparator(place);
+        MenuManager.getInstance().addMenu(bench.labsMenu());
         // The bench fills the window until the plot is wanted.
         SwingUtilities.invokeLater(() -> SwingUtilities.invokeLater(() -> maximizeBench(true)));
     }

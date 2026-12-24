@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "An unknown state",
+  "notes": "The gun prepares every atom in the same state, and the theory is hidden. Measure along Z, X and Y, with enough atoms each time, and work out the state from the shares. Then turn on Show theory to check. Select the gun to try the other three unknowns.",
+  "hideTheory": true,
+  "system": "SPIN_HALF",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 3, "y": 7, "source": "UNKNOWN_1"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 8, "y": 7, "theta": 0, "phi": 0},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 13.5, "y": 9},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 13.5, "y": 5}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 1", "output": "DOWN", "to": "Counter 2"}
+  ]
+}

@@ -3,15 +3,23 @@ package edu.cnu.mdi.spins.view;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GraphicsEnvironment;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Point;
+import java.awt.Toolkit;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -24,11 +32,19 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 import edu.cnu.mdi.component.DrawnToggleButton;
 import edu.cnu.mdi.container.BaseContainer;
@@ -62,6 +78,11 @@ public final class BenchView extends BaseView {
     private final JButton go = button("Go");
     private final JComboBox<Rate> rate = new JComboBox<>(Rate.values());
     private final Timer timer = new Timer(1000 / BURSTS, e -> bench.send(((Rate) rate.getSelectedItem()).burst));
+    private final List<Setup> labs = Labs.load();
+    private final JPanel guide = new JPanel(new BorderLayout(0, 4));
+    private final JLabel title = new JLabel();
+    private final JTextArea notes = new JTextArea(2, 40);
+    private JFileChooser chooser;
     private Runnable plotOpener = () -> { };
 
     /** How fast the gun runs. */
@@ -91,6 +112,7 @@ public final class BenchView extends BaseView {
         bench = new Bench(container(), getDefaultLayer());
         settings = new SettingsPanel(bench);
         getContentPane().add(buildPanel(), BorderLayout.WEST);
+        getContentPane().add(buildGuide(), BorderLayout.SOUTH);
         bench.addListener(this::update);
         pack();
 
@@ -118,7 +140,9 @@ public final class BenchView extends BaseView {
                 }
             }
         });
-        setOutFirstExperiment();
+        bench.open("Open Lab", labs.get(0));
+        container().clearUndoHistory();
+        update();
     }
 
     Bench bench() {
@@ -137,18 +161,117 @@ public final class BenchView extends BaseView {
         return getIContainer().getComponent();
     }
 
-    /** A gun, an analyzer along z and a counter on each of its outputs. */
-    private void setOutFirstExperiment() {
-        DeviceItem gun = bench.place(Kind.GUN, 3, 7);
-        DeviceItem analyzer = bench.place(Kind.ANALYZER, 8, 7);
-        DeviceItem up = bench.place(Kind.COUNTER, 13.5, 9);
-        DeviceItem down = bench.place(Kind.COUNTER, 13.5, 5);
-        bench.connect(gun, Port.OUT, analyzer);
-        bench.connect(analyzer, Port.UP, up);
-        bench.connect(analyzer, Port.DOWN, down);
-        container().selectAllItems(false);
-        container().clearUndoHistory();
-        update();
+    // --------------------------------------------------------- files and labs
+
+    private void open(String editName, Setup setup) {
+        run(false);
+        bench.open(editName, setup);
+    }
+
+    /** A menu of the experiments that come with the program. */
+    public JMenu labsMenu() {
+        JMenu menu = new JMenu("Labs");
+        int number = 1;
+        for (Setup lab : labs) {
+            JMenuItem item = new JMenuItem(number++ + ". " + lab.title());
+            item.addActionListener(e -> open("Open Lab", lab));
+            menu.add(item);
+        }
+        return menu;
+    }
+
+    /** Menu items to open and save experiments. */
+    public List<JMenuItem> fileItems() {
+        JMenuItem open = new JMenuItem("Open Experiment...");
+        open.addActionListener(e -> chooseAndOpen());
+        JMenuItem save = new JMenuItem("Save Experiment...");
+        save.addActionListener(e -> chooseAndSave());
+        if (!GraphicsEnvironment.isHeadless()) {
+            // MDI already uses the shortcut with S alone to save the layout.
+            int mask = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+            open.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, mask));
+            save.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, mask | InputEvent.SHIFT_DOWN_MASK));
+        }
+        return List.of(open, save);
+    }
+
+    private JFileChooser chooser() {
+        if (chooser == null) {
+            chooser = new JFileChooser();
+            chooser.setFileFilter(new FileNameExtensionFilter("Experiments (*.json)", "json"));
+        }
+        return chooser;
+    }
+
+    private void chooseAndOpen() {
+        if (chooser().showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try {
+                openFile(chooser().getSelectedFile().toPath());
+            } catch (IOException e) {
+                complain("The experiment could not be opened", e);
+            }
+        }
+    }
+
+    /** Opens an experiment, leaving the bench alone if the file is no good. */
+    void openFile(Path path) throws IOException {
+        open("Open Experiment", Setup.read(path));
+    }
+
+    private void chooseAndSave() {
+        if (chooser().showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = chooser().getSelectedFile();
+        if (!file.getName().contains(".")) {
+            file = new File(file.getPath() + ".json");
+        }
+        if (file.exists() && JOptionPane.showConfirmDialog(this, "Replace " + file.getName() + "?",
+                "Save Experiment", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        try {
+            bench.setup().write(file.toPath());
+        } catch (IOException e) {
+            complain("The experiment could not be saved", e);
+        }
+    }
+
+    private void complain(String what, IOException why) {
+        JOptionPane.showMessageDialog(this, what + ".\n" + why.getMessage(), "MDI Spins",
+                JOptionPane.ERROR_MESSAGE);
+    }
+
+    /** The title and notes of the experiment, under the bench. */
+    private JComponent buildGuide() {
+        notes.setEditable(false);
+        notes.setFocusable(false);
+        notes.setLineWrap(true);
+        notes.setWrapStyleWord(true);
+        notes.setOpaque(false);
+        notes.setMargin(new Insets(0, 0, 0, 0));
+        title.setFont(title.getFont().deriveFont(Font.BOLD));
+        JScrollPane scroll = new JScrollPane(notes);
+        scroll.setBorder(null);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        guide.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        guide.add(title, BorderLayout.NORTH);
+        guide.add(scroll, BorderLayout.CENTER);
+        return guide;
+    }
+
+    private void updateGuide() {
+        if (!notes.getText().equals(bench.notes()) || !title.getText().equals(bench.title())) {
+            title.setText(bench.title());
+            notes.setText(bench.notes());
+            notes.setCaretPosition(0);
+        }
+        boolean wanted = !bench.title().isEmpty() || !bench.notes().isEmpty();
+        if (guide.isVisible() != wanted) {
+            guide.setVisible(wanted);
+            revalidate();
+        }
     }
 
     // ---------------------------------------------------------------- palette
@@ -179,6 +302,8 @@ public final class BenchView extends BaseView {
         half.setSelected(bench.system() == SpinSystem.SPIN_HALF);
         one.setSelected(bench.system() == SpinSystem.SPIN_ONE);
         palette.values().forEach(Component::repaint);
+        theory.setSelected(bench.theoryShown());
+        updateGuide();
         if (bench.problem() != null) {
             status.setText(html("<font color='#c53030'>" + bench.problem() + ".</font>"));
         } else if (bench.prediction() != null) {

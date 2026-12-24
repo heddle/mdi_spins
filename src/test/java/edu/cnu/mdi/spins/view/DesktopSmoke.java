@@ -16,7 +16,10 @@ import java.util.List;
 
 import javax.imageio.ImageIO;
 import javax.swing.JButton;
+import javax.swing.JFileChooser;
 import javax.swing.JInternalFrame;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
 
 import edu.cnu.mdi.component.DrawnToggleButton;
@@ -136,6 +139,34 @@ public final class DesktopSmoke {
         });
         screenshot("7-drawing-a-wire");
         edt(() -> mouse(MouseEvent.MOUSE_RELEASED, between(a, b, 10 / 12.0), 1));
+
+        // Labs from the menu, with the plot open and with the bench filling the window.
+        edt(() -> menuItem("Labs", 6).doClick());
+        edt(() -> button("Measure").doClick());
+        screenshot("8-lab-turning");
+        edt(() -> {
+            try {
+                view.setMaximum(true);
+            } catch (java.beans.PropertyVetoException e) {
+                throw new AssertionError(e);
+            }
+        });
+        edt(() -> menuItem("Labs", 7).doClick());
+        screenshot("9-lab-unknown");
+        check(!bench.theoryShown(), "the unknown state lab shows its theory");
+        edt(() -> menuItem("Labs", 9).doClick());
+        screenshot("10-lab-spin-1");
+
+        // Save and open through the menu and the file dialogs.
+        Setup saved = bench.setup();
+        File file = new File("target/smoke-experiment.json").getAbsoluteFile();
+        file.delete();
+        fileDialog(1, file);
+        check(file.exists(), "the experiment was not saved");
+        edt(bench::clear);
+        fileDialog(0, file);
+        check(saved.equals(bench.setup()), "the experiment came back different");
+
         System.out.println("Desktop smoke passed; screenshots are in target/.");
         edt(() -> {
             view.prepareForExit();
@@ -201,6 +232,46 @@ public final class DesktopSmoke {
         });
     }
 
+    private static JMenuItem menuItem(String menu, int index) {
+        JMenuBar bar = app.getJMenuBar();
+        for (int i = 0; i < bar.getMenuCount(); i++) {
+            if (menu.equals(bar.getMenu(i).getText())) {
+                return bar.getMenu(i).getItem(index);
+            }
+        }
+        throw new AssertionError("no menu " + menu);
+    }
+
+    /** Picks an item of the File menu and answers its dialog with a file. */
+    private static void fileDialog(int index, File file) throws Exception {
+        SwingUtilities.invokeLater(() -> menuItem("File", index).doClick());
+        pause();
+        pause();
+        edt(() -> {
+            for (Window window : Window.getWindows()) {
+                JFileChooser chooser = window.isShowing() ? chooser(window) : null;
+                if (chooser != null) {
+                    chooser.setSelectedFile(file);
+                    chooser.approveSelection();
+                    return;
+                }
+            }
+            throw new AssertionError("no file dialog");
+        });
+        pause();
+    }
+
+    private static JFileChooser chooser(Container root) {
+        for (Component child : root.getComponents()) {
+            JFileChooser found = child instanceof JFileChooser chooser ? chooser
+                    : child instanceof Container container ? chooser(container) : null;
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
     private static Point between(Point a, Point b, double fraction) {
         return new Point((int) (a.x + (b.x - a.x) * fraction), (int) (a.y + (b.y - a.y) * fraction));
     }
@@ -237,6 +308,8 @@ public final class DesktopSmoke {
             Graphics2D g = image.createGraphics();
             app.paint(g);
             g.dispose();
+            check(app.isShowing() && image.getRGB(app.getWidth() / 2, app.getHeight() / 2) != 0xff000000,
+                    "nothing was drawn for " + name);
             try {
                 ImageIO.write(image, "png", new File("target/" + name + ".png"));
             } catch (java.io.IOException e) {

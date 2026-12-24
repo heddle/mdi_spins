@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "title": "Joining the beams",
+  "notes": "As in the last lab, but both beams from the X analyzer now enter the Z analyzer. Every atom comes out up along Z, as if X had never been measured. Now select Analyzer 1 and tick Watch, so that the path of each atom is recorded. What happens, and why?",
+  "hideTheory": false,
+  "system": "SPIN_HALF",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 2.5, "y": 7, "theta": 0, "phi": 0, "source": "UP"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 6.5, "y": 7, "theta": 90, "phi": 0},
+    {"name": "Analyzer 2", "kind": "ANALYZER", "x": 11.5, "y": 7, "theta": 0, "phi": 0},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 16.5, "y": 9},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 16.5, "y": 5}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Analyzer 2"},
+    {"from": "Analyzer 1", "output": "DOWN", "to": "Analyzer 2"},
+    {"from": "Analyzer 2", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 2", "output": "DOWN", "to": "Counter 2"}
+  ]
+}

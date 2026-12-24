@@ -3,10 +3,11 @@
 Simulated Stern-Gerlach experiments with spin-1/2 and spin-1 atoms, built on
 [MDI](https://github.com/heddle/mdi).
 
-![An interferometer with a magnet in one arm, and its fringes](docs/bench.png)
+![The lab in which a magnet turns the spin by 360 degrees in one arm, and its fringes](docs/bench.png)
 
-**Status:** you can build experiments, send atoms, and compare the counts with
-theory. Saving experiments and a set of ready-made ones are still to come.
+Build an experiment from analyzers, magnets and counters, send atoms through it
+one at a time or by the thousand, and compare the counts with theory. Ten labs
+lead from splitting a beam to joining spin-1 beams.
 
 ## Run it
 
@@ -15,6 +16,25 @@ You need Java 17 or later and Maven.
 ```bash
 mvn compile exec:java
 ```
+
+## Labs
+
+Pick one from the **Labs** menu. Its notes appear under the bench. Opening a lab
+replaces the experiment on the bench, and one undo brings the old one back.
+
+**File > Save Experiment** and **Open Experiment** keep your own as JSON. To
+write a lab, save an experiment and fill in these fields in a text editor:
+
+| Field | Meaning |
+| --- | --- |
+| `title` | Shown above the notes |
+| `notes` | What to do |
+| `hideTheory` | `true` opens it with the predictions hidden |
+
+Settings that a device does not mention have their usual values. A file with a
+mistake is refused with the reason. The counts are not saved.
+
+The app does not ask about unsaved experiments when you quit.
 
 ## Use the bench
 
@@ -71,7 +91,10 @@ atoms go.
 | --- | --- |
 | `edu.cnu.mdi.spins.model` | Experiments and the engine. No Swing. |
 | `edu.cnu.mdi.spins.sim` | Counting atoms, and scanning a magnet's angle. No Swing. |
-| `edu.cnu.mdi.spins.view` | The bench, its devices and wires, and the fringe plot. |
+| `edu.cnu.mdi.spins.view` | The bench, its devices and wires, the fringe plot, saved experiments and labs. |
+
+The labs are saved experiments in `src/main/resources/labs`. A test checks that
+each gives the shares its notes promise.
 
 The devices and wires on the bench are the only record of the experiment, which
 is worked out from them after every change.

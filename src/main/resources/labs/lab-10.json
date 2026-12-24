@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "title": "Joining spin-1 beams",
+  "notes": "All three beams from the X analyzer are joined, so every atom comes out up along Z, as it started. Delete the middle wire between the analyzers. Half the atoms are lost, and the rest go up or down but never to the middle counter. Then delete one more wire.",
+  "hideTheory": false,
+  "system": "SPIN_ONE",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 2.5, "y": 7, "theta": 0, "phi": 0, "source": "UP"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 6.5, "y": 7, "theta": 90, "phi": 0},
+    {"name": "Analyzer 2", "kind": "ANALYZER", "x": 11.5, "y": 7, "theta": 0, "phi": 0},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 16.5, "y": 10.5},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 16.5, "y": 7},
+    {"name": "Counter 3", "kind": "COUNTER", "x": 16.5, "y": 3.5}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Analyzer 2"},
+    {"from": "Analyzer 1", "output": "MIDDLE", "to": "Analyzer 2"},
+    {"from": "Analyzer 1", "output": "DOWN", "to": "Analyzer 2"},
+    {"from": "Analyzer 2", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 2", "output": "MIDDLE", "to": "Counter 2"},
+    {"from": "Analyzer 2", "output": "DOWN", "to": "Counter 3"}
+  ]
+}

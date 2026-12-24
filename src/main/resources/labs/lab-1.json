@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "Splitting a beam",
+  "notes": "Send atoms one at a time. Each goes up or down, never in between, and nothing tells you which it will be. Then send 1,000. Now turn the analyzer to X, to Y, or to any other direction: does the split change?",
+  "hideTheory": false,
+  "system": "SPIN_HALF",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 3, "y": 7, "source": "RANDOM"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 8, "y": 7, "theta": 0, "phi": 0},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 13.5, "y": 9},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 13.5, "y": 5}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 1", "output": "DOWN", "to": "Counter 2"}
+  ]
+}

@@ -82,7 +82,7 @@ final class DeviceItem extends PathBasedItem {
         };
     }
 
-    private void place(double x, double y) {
+    void place(double x, double y) {
         x = snap(x, BenchView.WORLD.getMinX() + kind.width / 2, BenchView.WORLD.getMaxX() - kind.width / 2);
         y = snap(y, BenchView.WORLD.getMinY() + 1, BenchView.WORLD.getMaxY() - 1);
         _path = new Path2D.Double(

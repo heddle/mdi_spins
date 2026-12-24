@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "Measuring another direction",
+  "notes": "Every atom is prepared spin up along Z, then measured along X. Knowing the spin along Z says nothing about the spin along X. Tilt the analyzer by setting its polar angle to 30, 60 and 120 degrees, and compare the upper share with cos²(θ/2).",
+  "hideTheory": false,
+  "system": "SPIN_HALF",
+  "devices": [
+    {"name": "Gun", "kind": "GUN", "x": 3, "y": 7, "theta": 0, "phi": 0, "source": "UP"},
+    {"name": "Analyzer 1", "kind": "ANALYZER", "x": 8, "y": 7, "theta": 90, "phi": 0},
+    {"name": "Counter 1", "kind": "COUNTER", "x": 13.5, "y": 9},
+    {"name": "Counter 2", "kind": "COUNTER", "x": 13.5, "y": 5}
+  ],
+  "wires": [
+    {"from": "Gun", "output": "OUT", "to": "Analyzer 1"},
+    {"from": "Analyzer 1", "output": "UP", "to": "Counter 1"},
+    {"from": "Analyzer 1", "output": "DOWN", "to": "Counter 2"}
+  ]
+}
