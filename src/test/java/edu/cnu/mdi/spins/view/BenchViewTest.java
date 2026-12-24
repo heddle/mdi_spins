@@ -68,6 +68,28 @@ class BenchViewTest {
         });
     }
 
+    /** The arrows are in the middle of the white boxes, away from the edge where wires begin. */
+    @Test
+    void draggingFromAnArrowConnectsInsteadOfMoving() throws Exception {
+        onEdt(() -> {
+            for (SpinSystem system : SpinSystem.values()) {
+                bench.setSystem(system);
+                int outputs = device("Analyzer 1").ports().size();
+                for (int i = 0; i < outputs; i++) {
+                    bench.clear();
+                    DeviceItem first = bench.place(Kind.ANALYZER, 6, 7);
+                    DeviceItem second = bench.place(Kind.ANALYZER, 12, 7);
+                    // An analyzer is 2.0 wide and 1.8 high, and its boxes start 64% across.
+                    drag(first, pixel(6.64, 7.9 - 1.8 * (i + 0.5) / outputs), second.getFocusPoint(view.container()));
+                    assertEquals(1, bench.wires().size());
+                    assertEquals(first.ports().get(i), bench.wires().get(0).port());
+                    assertEquals(6, first.getFocus().x, EPS);
+                }
+                bench.place(Kind.ANALYZER, 6, 3);
+            }
+        });
+    }
+
     @Test
     void draggingTheBodySnapsToTheGridAndUndoes() throws Exception {
         onEdt(() -> {

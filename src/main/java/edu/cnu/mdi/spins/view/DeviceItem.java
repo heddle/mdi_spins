@@ -132,6 +132,13 @@ final class DeviceItem extends PathBasedItem {
                 nearest = port;
             }
         }
+        Rectangle2D box = _path.getBounds2D();
+        if (nearest == null && kind == Kind.ANALYZER && box.contains(world)
+                && world.x >= box.getX() + DeviceArt.PORTS_START * box.getWidth()) {
+            // Anywhere on an output's white box will do. The first is at the top.
+            int index = (int) ((box.getMaxY() - world.y) / box.getHeight() * ports().size());
+            nearest = ports().get(Math.min(index, ports().size() - 1));
+        }
         return nearest;
     }
 

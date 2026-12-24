@@ -22,6 +22,9 @@ final class DeviceArt {
     static final Color ALLOWED = new Color(0x1f8a4c);
     static final Color REFUSED = new Color(0xc53030);
 
+    /** How far across an analyzer the boxes for its outputs begin. */
+    static final double PORTS_START = 0.64;
+
     private static final Color GUN = new Color(0x4a5568);
     private static final Color ANALYZER = new Color(0x2b5fb0);
     private static final Color MAGNET = new Color(0xb23a48);
@@ -65,7 +68,7 @@ final class DeviceArt {
     private static void drawAnalyzer(Graphics2D g, Rectangle r, Settings settings, List<Port> ports,
             Port lit) {
         body(g, r, ANALYZER);
-        double split = r.x + r.width * 0.64;
+        double split = r.x + r.width * PORTS_START;
         g.setColor(Color.WHITE);
         center(g, settings.axis(), r.x + r.width * 0.32, r.getCenterY(), r.height * 0.42f);
 
