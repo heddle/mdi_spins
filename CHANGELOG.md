@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-24
+
 - A **Connect** tool in the palette wires devices by clicking an output and then
   the device it feeds. Devices cannot move while it is on. Press Esc to stop.
 - An output lights up when the mouse is over it.
