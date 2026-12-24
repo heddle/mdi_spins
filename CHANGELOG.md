@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-24
+
 - A counter has an output. Connect it and the counter passes atoms on, so it can
   go anywhere on a path. In one arm of an interferometer it removes the fringes.
   Earlier versions cannot open experiments that use this.
