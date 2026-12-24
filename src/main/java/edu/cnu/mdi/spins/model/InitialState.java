@@ -37,6 +37,32 @@ public record InitialState(List<Component> components) {
         return new InitialState(List.of(new Component(1, state)));
     }
 
+    /**
+     * Every atom in one state, given by its amplitudes along a direction. The basis
+     * states have the usual textbook phases: their first component along z that is
+     * not zero is positive. For SU(3) the direction is ignored.
+     *
+     * @throws IllegalArgumentException if the state cannot be normalized
+     */
+    public static InitialState superposition(SpinSystem system, Direction direction, List<Complex> amplitudes) {
+        int n = system.dimension();
+        Complex[] sum = new Complex[n];
+        Arrays.fill(sum, Complex.ZERO);
+        for (int k = 0; k < n; k++) {
+            StateVector state = system == SpinSystem.SU3 ? basis(n, k) : textbook(system.eigenstate(direction, k));
+            for (int i = 0; i < n; i++) {
+                sum[i] = sum[i].plus(state.get(i).times(amplitudes.get(k)));
+            }
+        }
+        return pure(StateVector.of(sum));
+    }
+
+    private static StateVector textbook(StateVector state) {
+        Complex first = state.amplitudes().stream().filter(a -> a.normSquared() > EPS).findFirst().orElseThrow();
+        Complex phase = first.conjugate().times(1 / Math.sqrt(first.normSquared()));
+        return new StateVector(state.amplitudes().stream().map(a -> a.times(phase)).toList());
+    }
+
     /** Unpolarized atoms. */
     public static InitialState random(SpinSystem system) {
         int n = system.dimension();

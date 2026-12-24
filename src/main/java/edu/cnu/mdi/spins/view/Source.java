@@ -11,7 +11,8 @@ enum Source {
     UNKNOWN_1("Unknown 1"),
     UNKNOWN_2("Unknown 2"),
     UNKNOWN_3("Unknown 3"),
-    UNKNOWN_4("Unknown 4");
+    UNKNOWN_4("Unknown 4"),
+    USER("User state");
 
     private final String label;
 
@@ -24,6 +25,7 @@ enum Source {
         return switch (this) {
             case RANDOM -> InitialState.random(system);
             case UP -> InitialState.pure(system.topState(observable));
+            case USER -> throw new IllegalArgumentException("The user state is kept in Settings");
             default -> InitialState.unknowns(system).get(ordinal() - UNKNOWN_1.ordinal());
         };
     }

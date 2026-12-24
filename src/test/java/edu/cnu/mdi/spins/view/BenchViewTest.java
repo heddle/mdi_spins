@@ -280,6 +280,38 @@ class BenchViewTest {
     }
 
     @Test
+    void typingAStateChangesTheGunAtOnce() throws Exception {
+        onEdt(() -> {
+            select(device("Gun"));
+            SettingsPanel panel = view.settings();
+            panel.source.setSelectedItem(Source.USER);
+            assertEquals(1, at("Counter 1"), EPS);
+
+            panel.amplitudes.get(0).setText("sqrt(3)");
+            panel.amplitudes.get(1).setText("i");
+            assertEquals(0.75, at("Counter 1"), EPS);
+            // Half-typed, the last state that could be read stays.
+            panel.amplitudes.get(1).setText("i/");
+            assertEquals(0.75, at("Counter 1"), EPS);
+            bench.send(10);
+            assertEquals("i/", panel.amplitudes.get(1).getText());
+
+            // In the x basis, equal amplitudes make spin up along z.
+            panel.amplitudes.get(0).setText("1");
+            panel.amplitudes.get(1).setText("1");
+            panel.basis.setSelectedItem("X");
+            assertEquals(1, at("Counter 1"), EPS);
+
+            panel.amplitudes.get(0).setText("0");
+            panel.amplitudes.get(1).setText("0");
+            assertTrue(bench.problem().contains("all zero"), bench.problem());
+            bench.setSystem(SpinSystem.SU3);
+            panel.amplitudes.get(2).setText("1");
+            assertNull(bench.problem());
+        });
+    }
+
+    @Test
     void draggingTheBodySnapsToTheGridAndUndoes() throws Exception {
         onEdt(() -> {
             DeviceItem analyzer = device("Analyzer 1");

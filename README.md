@@ -73,6 +73,9 @@ The app does not ask about unsaved experiments when you quit.
   or magnet to step its direction through X, Y and Z, or through the matrices of
   SU(3).
 - Select a device or wire and press Delete to remove it. The gun always stays.
+- Set the gun to **User state** to type the state vector yourself. Amplitudes can
+  be written as `-i`, `0.5+0.5i`, `sqrt(3)/2` or `exp(i pi/3)`, and are normalized
+  for you. For spin 1/2 and spin 1 they can be along X, Y or Z.
 - Send 1 to 10,000 atoms at a time, or press Go to keep them coming. A counter
   shows how many have reached it and a bar for their share of the atoms, with its
   standard error. The orange line is the theory.
@@ -121,6 +124,9 @@ atoms go.
 
 - **Directions** are polar angles in radians. Spin-1 states are listed in the
   order +1, 0, -1.
+- **Basis states** along X and Y have the usual textbook phases: their first
+  component along Z that is not zero is positive. This matters only for a user
+  state.
 - **A magnet** turns the spin by its angle about its direction, the same angle
   for spin 1/2 and spin 1. In the original SPINS one step of the magnet setting
   is 10 degrees for spin 1/2 and 5 degrees for spin 1.

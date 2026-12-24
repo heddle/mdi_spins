@@ -75,7 +75,7 @@ final class DeviceItem extends PathBasedItem {
     Device device() {
         String id = getDisplayName();
         return switch (kind) {
-            case GUN -> new Device.Gun(id, settings.source().state(bench.system(), settings.observable(bench.system())));
+            case GUN -> new Device.Gun(id, settings.state(bench.system()));
             case ANALYZER -> new Device.Analyzer(id, settings.observable(bench.system()), settings.watched());
             case MAGNET -> new Device.Magnet(id, settings.observable(bench.system()),
                     Math.toRadians(settings.turn()));

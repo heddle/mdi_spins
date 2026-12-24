@@ -14,7 +14,7 @@ import edu.cnu.mdi.component.ButtonPainter;
 /** A palette button: a picture, such as the device itself, and a name. */
 final class PalettePainter implements ButtonPainter {
 
-    private static final Dimension SIZE = new Dimension(210, 42);
+    private static final Dimension SIZE = new Dimension(210, 36);
 
     /** Draws the picture on a button, in the middle of the space given. */
     interface Art {

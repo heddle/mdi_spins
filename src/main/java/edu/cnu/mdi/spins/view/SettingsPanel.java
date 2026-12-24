@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.util.Arrays;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -17,9 +18,15 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
+import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
+import javax.swing.Timer;
+import javax.swing.UIManager;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 import edu.cnu.mdi.item.ItemState;
+import edu.cnu.mdi.spins.model.ComplexText;
 import edu.cnu.mdi.spins.model.Generator;
 import edu.cnu.mdi.spins.model.SpinSystem;
 
@@ -50,6 +57,18 @@ final class SettingsPanel extends JPanel {
     private final JLabel meaning = new JLabel();
     private final JComponent axisRow = row("Along", axis);
     private final JComponent generatorRow = row("Matrix", generator);
+    final JComboBox<String> basis = new JComboBox<>(new String[] { "X", "Y", "Z" });
+    final List<JTextField> amplitudes = List.of(new JTextField(), new JTextField(), new JTextField());
+    private final List<JLabel> amplitudeNames = List.of(new JLabel(), new JLabel(), new JLabel());
+    private final JLabel stateHint = new JLabel();
+    private final JComponent basisRow = row("Basis", basis);
+    private final JPanel stateRows = new JPanel();
+    /** What the amplitudes show, so that they are left alone while someone types. */
+    private transient UserState shownState;
+    /** Typing changes the bench at once, but is one edit until it pauses. */
+    private transient DeviceItem typedIn;
+    private transient ItemState beforeTyping;
+    private final Timer typingPause = new Timer(700, e -> finishTyping());
     private final JComponent thetaRow = row("Polar \u03b8\u00b0", theta);
     private final JComponent phiRow = row("Azimuth \u03c6\u00b0", phi);
     private final JComponent turnRow = row("Turn\u00b0", turn);
@@ -57,9 +76,10 @@ final class SettingsPanel extends JPanel {
     SettingsPanel(Bench bench) {
         this.bench = bench;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        buildStateRows();
         setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
-        for (JComponent c : new JComponent[] { title, sourceRow, generatorRow, meaning, axisRow, thetaRow, phiRow, turnRow, slider,
-                watched }) {
+        for (JComponent c : new JComponent[] { title, sourceRow, basisRow, stateRows, generatorRow,
+                meaning, axisRow, thetaRow, phiRow, turnRow, slider, watched }) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
             add(c);
         }
@@ -101,10 +121,112 @@ final class SettingsPanel extends JPanel {
         show(null);
     }
 
+    private void buildStateRows() {
+        typingPause.setRepeats(false);
+        stateRows.setLayout(new BoxLayout(stateRows, BoxLayout.Y_AXIS));
+        for (int i = 0; i < amplitudes.size(); i++) {
+            JComponent row = row(amplitudeNames.get(i), amplitudes.get(i));
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            stateRows.add(row);
+            amplitudes.get(i).getDocument().addDocumentListener(new DocumentListener() {
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    type();
+                }
+
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    type();
+                }
+
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    type();
+                }
+            });
+        }
+        stateHint.setAlignmentX(Component.LEFT_ALIGNMENT);
+        stateRows.add(stateHint);
+        basis.addActionListener(e -> change(item == null ? null : item.settings()
+                .with(new UserState((String) basis.getSelectedItem(), item.settings().user().amplitudes()))));
+    }
+
+    /** Uses the amplitudes as soon as they can all be read. */
+    private void type() {
+        if (loading || item == null) {
+            return;
+        }
+        boolean good = markAmplitudes();
+        if (!good) {
+            return;
+        }
+        if (typedIn == null) {
+            typedIn = item;
+            beforeTyping = item.captureState();
+        }
+        shownState = new UserState(item.settings().user().basis(),
+                amplitudes.stream().map(field -> field.getText().trim()).toList());
+        item.setSettings(item.settings().with(shownState));
+        typingPause.restart();
+        bench.update();
+    }
+
+    /** Turns any amplitude that cannot be read red. */
+    private boolean markAmplitudes() {
+        boolean good = true;
+        for (JTextField field : amplitudes) {
+            boolean read = true;
+            try {
+                ComplexText.parse(field.getText());
+            } catch (IllegalArgumentException e) {
+                read = false;
+            }
+            field.setForeground(read ? UIManager.getColor("TextField.foreground") : DeviceArt.REFUSED);
+            good &= read;
+        }
+        stateHint.setText("<html><div style='width:170px'>" + (good
+                ? "Such as 1/2, -i or sqrt(3)/2 + i/2. They need not be normalized."
+                : "<font color='#c53030'>The red one cannot be read yet, so it is not in use.</font>")
+                + "</div></html>");
+        return good;
+    }
+
+    private void finishTyping() {
+        typingPause.stop();
+        if (typedIn != null) {
+            DeviceItem device = typedIn;
+            typedIn = null;
+            bench.recordChange(device, beforeTyping);
+        }
+    }
+
+    private void showState(UserState state) {
+        SpinSystem system = bench.system();
+        for (int i = 0; i < amplitudes.size(); i++) {
+            amplitudeNames.get(i).setText(system == SpinSystem.SU3 ? "State " + (i + 1)
+                    : i < system.dimension() ? system.outcomes().get(i) : "");
+            amplitudes.get(i).getParent().setVisible(i < system.dimension());
+        }
+        basis.setSelectedItem(state.basis());
+        if (!state.equals(shownState)) {
+            // Changed by something other than typing, such as undo or opening a lab.
+            typingPause.stop();
+            typedIn = null;
+            shownState = state;
+            for (int i = 0; i < amplitudes.size(); i++) {
+                amplitudes.get(i).setText(state.amplitudes().get(i));
+            }
+            markAmplitudes();
+        }
+    }
+
     private static JComponent row(String name, JComponent control) {
+        return row(new JLabel(name), control);
+    }
+
+    private static JComponent row(JLabel label, JComponent control) {
         JPanel row = new JPanel(new BorderLayout(8, 0));
-        JLabel label = new JLabel(name);
-        label.setPreferredSize(new Dimension(72, label.getPreferredSize().height));
+        label.setPreferredSize(new Dimension(72, control.getPreferredSize().height));
         row.add(label, BorderLayout.WEST);
         row.add(control, BorderLayout.CENTER);
         row.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
@@ -165,6 +287,12 @@ final class SettingsPanel extends JPanel {
             title.setText(device == null ? "Select a device to change it." : "<html><b>" + device.getDisplayName()
                     + "</b></html>");
             source.setSelectedItem(s.source());
+            boolean user = kind == Kind.GUN && s.source() == Source.USER;
+            if (user) {
+                showState(s.user());
+            }
+            basisRow.setVisible(user && bench.system() != SpinSystem.SU3);
+            stateRows.setVisible(user);
             // Lambda 8 has no single top state for a gun to make.
             boolean all = kind != Kind.GUN;
             if (all != (generator.getItemCount() == Generator.values().length)) {

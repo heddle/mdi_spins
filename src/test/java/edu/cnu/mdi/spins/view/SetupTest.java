@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.List;
 
 import javax.swing.SwingUtilities;
 
@@ -157,6 +158,35 @@ class SetupTest {
     }
 
     @Test
+    void aUserStateIsSavedAsItWasTyped(@TempDir Path folder) throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(1, bench.setup().version());
+            DeviceItem gun = device("Gun");
+            bench.change(gun, gun.settings().from(Source.USER)
+                    .with(new UserState("X", List.of("sqrt(3)/2", "i/2", "0"))));
+            // Earlier versions must refuse it, not open it as something else.
+            assertEquals(2, bench.setup().version());
+        });
+        Setup before = bench.setup();
+        Path file = folder.resolve("user.json");
+        before.write(file);
+        String json = Files.readString(file);
+        SwingUtilities.invokeAndWait(() -> {
+            bench.clear();
+            try {
+                view.openFile(file);
+            } catch (IOException e) {
+                throw new AssertionError(e);
+            }
+            assertEquals(before, bench.setup());
+            view.container().clearUndoHistory();
+        });
+        refuse(folder, change(json, "\"i/2\"", "\"what\""), "cannot be read");
+        refuse(folder, change(json, "\"i/2\"", "null"), "cannot be read");
+        refuse(folder, change(json, "\"basis\": \"X\"", "\"basis\": \"Q\""), "cannot be read");
+    }
+
+    @Test
     void badFilesAreRefusedAndLeaveTheBenchAlone(@TempDir Path folder) throws Exception {
         Path good = folder.resolve("good.json");
         labs.get(1).write(good);
@@ -164,7 +194,7 @@ class SetupTest {
         refuse(folder, "", "not a saved");
         refuse(folder, "not json", "not a saved");
         refuse(folder, "{}", "not a saved");
-        refuse(folder, change(json, "\"version\": 1", "\"version\": 2"), "newer");
+        refuse(folder, change(json, "\"version\": 1", "\"version\": 3"), "newer");
         refuse(folder, change(json, "SPIN_HALF", "SPIN_TWO"), "kind of atom");
         refuse(folder, change(json, "\"name\": \"Counter 2\"", "\"name\": \"Counter 1\""), "Two devices");
         refuse(folder, change(json, "\"kind\": \"GUN\"", "\"kind\": \"COUNTER\""), "exactly one gun");

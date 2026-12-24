@@ -201,6 +201,31 @@ public final class DesktopSmoke {
         edt(() -> button("1000").doClick());
         screenshot("10b-su3-lambda-8");
 
+        // Type a state for the gun, with a pause after it that makes it one edit.
+        edt(() -> menuItem("Labs", 0).doClick());
+        pause();
+        click(device("Gun").getFocusPoint(view.container()), 1);
+        edt(() -> view.settings().source.setSelectedItem(Source.USER));
+        edt(() -> view.settings().amplitudes.get(0).setText("sqrt(3)/2"));
+        edt(() -> view.settings().amplitudes.get(1).setText("exp(i pi/3)/2"));
+        edt(() -> button("1000").doClick());
+        pause();
+        pause();
+        pause();
+        screenshot("10c-user-state");
+        check(Math.abs(at("Counter 1") - 0.75) < 1e-9, "the typed state is wrong");
+        // The tallest panel, on a small screen.
+        java.awt.Dimension full = app.getSize();
+        edt(() -> app.setSize(1024, 640));
+        edt(() -> bench.setSystem(SpinSystem.SPIN_ONE));
+        screenshot("10d-small-window");
+        key(KeyEvent.VK_Z, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+        edt(() -> app.setSize(full));
+        pause();
+        key(KeyEvent.VK_Z, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
+        check(Math.abs(at("Counter 1") - 1) < 1e-9, "one undo did not take back the typing");
+        check(view.settings().amplitudes.get(0).getText().equals("1"), "undo did not reach the panel");
+
         // The Bloch sphere, with a magnet turning the spin.
         edt(() -> menuItem("Labs", 5).doClick());
         edt(() -> button("Bloch sphere").doClick());

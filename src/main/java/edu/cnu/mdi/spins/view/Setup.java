@@ -13,6 +13,7 @@ import java.util.Set;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
+import edu.cnu.mdi.spins.model.ComplexText;
 import edu.cnu.mdi.spins.model.Generator;
 import edu.cnu.mdi.spins.model.SpinSystem;
 
@@ -28,21 +29,31 @@ record Setup(int version, String title, String notes, boolean hideTheory, SpinSy
         List<Placed> devices, List<Wire> wires) {
 
     static final int VERSION = 1;
+    /** Version 2 has the gun's user state, which earlier programs would take for a random one. */
+    private static final int NEWEST = 2;
+
+    /** The oldest version that has everything these devices use. */
+    static int versionFor(List<DeviceItem> devices) {
+        return devices.stream().anyMatch(d -> d.kind() == Kind.GUN && d.settings().source() == Source.USER)
+                ? NEWEST : VERSION;
+    }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     /** A device. Settings that its kind does not use, or that have their usual value, may be left out. */
     record Placed(String name, Kind kind, double x, double y, Double theta, Double phi, Double turn,
-            Boolean watched, Source source, Generator generator) {
+            Boolean watched, Source source, Generator generator, String basis, List<String> amplitudes) {
 
         static Placed of(String name, Kind kind, double x, double y, Settings s) {
             boolean directed = kind.hasAxis() || kind == Kind.GUN && s.source() == Source.UP;
+            boolean user = kind == Kind.GUN && s.source() == Source.USER;
             return new Placed(name, kind, x, y,
                     directed ? s.theta() : null, directed ? s.phi() : null,
                     kind == Kind.MAGNET ? s.turn() : null,
                     kind == Kind.ANALYZER && s.watched() ? true : null,
                     kind == Kind.GUN ? s.source() : null,
-                    directed && s.generator() != Settings.DEFAULT.generator() ? s.generator() : null);
+                    directed && s.generator() != Settings.DEFAULT.generator() ? s.generator() : null,
+                    user ? s.user().basis() : null, user ? s.user().amplitudes() : null);
         }
 
         Settings settings() {
@@ -50,7 +61,29 @@ record Setup(int version, String title, String notes, boolean hideTheory, SpinSy
             return new Settings(theta == null ? usual.theta() : theta, phi == null ? usual.phi() : phi,
                     turn == null ? usual.turn() : turn, watched == null ? usual.watched() : watched,
                     source == null ? usual.source() : source,
-                    generator == null ? usual.generator() : generator);
+                    generator == null ? usual.generator() : generator,
+                    new UserState(basis == null ? usual.user().basis() : basis,
+                            amplitudes == null ? usual.user().amplitudes() : filled(amplitudes)));
+        }
+
+        /** Spin 1/2 needs only two amplitudes. */
+        private static List<String> filled(List<String> amplitudes) {
+            return amplitudes.size() == 2 ? List.of(amplitudes.get(0), amplitudes.get(1), "0") : amplitudes;
+        }
+
+        private boolean hasGoodState(SpinSystem system) {
+            if (basis != null && !List.of("X", "Y", "Z").contains(basis)) {
+                return false;
+            }
+            if (amplitudes == null) {
+                return true;
+            }
+            try {
+                amplitudes.forEach(ComplexText::parse);
+            } catch (IllegalArgumentException | NullPointerException e) {
+                return false;
+            }
+            return amplitudes.size() == 3 || amplitudes.size() == system.dimension();
         }
     }
 
@@ -82,7 +115,7 @@ record Setup(int version, String title, String notes, boolean hideTheory, SpinSy
         if (setup == null || setup.version == 0) {
             throw new IOException("This is not a saved experiment");
         }
-        if (setup.version != VERSION) {
+        if (setup.version > NEWEST) {
             throw new IOException("This was saved by a newer version of MDI Spins");
         }
         setup.check();
@@ -97,6 +130,7 @@ record Setup(int version, String title, String notes, boolean hideTheory, SpinSy
             require(device != null && device.name != null && !device.name.isBlank(), "A device has no name");
             require(device.kind != null, device.name + " is of an unknown kind");
             require(named.put(device.name, device) == null, "Two devices are called " + device.name);
+            require(device.hasGoodState(system), device.name + " has a state that cannot be read");
             Settings s = device.settings();
             require(Double.isFinite(device.x) && Double.isFinite(device.y)
                     && s.theta() >= 0 && s.theta() <= 180 && s.phi() >= 0 && s.phi() <= 360

@@ -344,7 +344,7 @@ final class Bench {
 
     /** The experiment as it can be saved. */
     Setup setup() {
-        return new Setup(Setup.VERSION, title, notes, !theoryShown, system,
+        return new Setup(Setup.versionFor(devices()), title, notes, !theoryShown, system,
                 devices().stream().map(d -> Setup.Placed.of(d.getDisplayName(), d.kind(),
                         d.getFocus().x, d.getFocus().y, d.settings())).toList(),
                 wires().stream().map(wire -> new Setup.Wire(wire.from().getDisplayName(), wire.port(),

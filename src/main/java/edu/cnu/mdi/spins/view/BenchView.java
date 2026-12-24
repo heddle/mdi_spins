@@ -8,6 +8,7 @@ import java.awt.GraphicsEnvironment;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
@@ -44,6 +45,7 @@ import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
+import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -422,9 +424,9 @@ public final class BenchView extends BaseView {
     }
 
     private JComponent buildPanel() {
-        JPanel panel = new JPanel();
+        JPanel panel = new Column();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 4, 10));
 
         ButtonGroup group = new ButtonGroup();
         group.add(half);
@@ -489,11 +491,51 @@ public final class BenchView extends BaseView {
         buttons.add(undo);
         buttons.add(redo);
         buttons.add(clear);
-        buttons.setMaximumSize(new Dimension(PANEL_WIDTH, buttons.getPreferredSize().height));
-        add(panel, buttons);
+        buttons.setBorder(BorderFactory.createEmptyBorder(4, 10, 10, 10));
 
-        panel.setPreferredSize(new Dimension(PANEL_WIDTH + 20, 600));
-        return panel;
+        // The settings of some devices need more height than a small screen has.
+        JScrollPane scroll = new JScrollPane(panel, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        JPanel side = new JPanel(new BorderLayout());
+        side.add(scroll, BorderLayout.CENTER);
+        side.add(buttons, BorderLayout.SOUTH);
+        // Leave room for the scroll bar, so that it never cuts anything off.
+        side.setPreferredSize(new Dimension(
+                PANEL_WIDTH + 20 + scroll.getVerticalScrollBar().getPreferredSize().width, 600));
+        return side;
+    }
+
+    /** A panel that is as wide as its scroll pane, and at least as high. */
+    private static final class Column extends JPanel implements Scrollable {
+
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return visible.height;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent().getHeight() > getPreferredSize().height;
+        }
     }
 
     private JComponent runControls() {

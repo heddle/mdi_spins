@@ -2,6 +2,7 @@ package edu.cnu.mdi.spins.view;
 
 import edu.cnu.mdi.spins.model.Direction;
 import edu.cnu.mdi.spins.model.Generator;
+import edu.cnu.mdi.spins.model.InitialState;
 import edu.cnu.mdi.spins.model.Observable;
 import edu.cnu.mdi.spins.model.SpinSystem;
 
@@ -15,14 +16,16 @@ import edu.cnu.mdi.spins.model.SpinSystem;
  * @param watched whether an analyzer records the output each atom takes
  * @param source  the state of the atoms from a gun
  * @param generator what SU(3) atoms have in place of a direction
+ * @param user    the state of the atoms if it is typed in
  */
-record Settings(double theta, double phi, double turn, boolean watched, Source source, Generator generator) {
+record Settings(double theta, double phi, double turn, boolean watched, Source source, Generator generator,
+        UserState user) {
 
     static final Settings DEFAULT = new Settings(0, 0, 90, false, Source.RANDOM,
-            Generator.LAMBDA_3);
+            Generator.LAMBDA_3, UserState.DEFAULT);
 
     Settings along(double newTheta, double newPhi) {
-        return new Settings(newTheta, newPhi, turn, watched, source, generator);
+        return new Settings(newTheta, newPhi, turn, watched, source, generator, user);
     }
 
     /** Along X, Y or Z, or along 90, 45 degrees for any other name. */
@@ -36,19 +39,23 @@ record Settings(double theta, double phi, double turn, boolean watched, Source s
     }
 
     Settings turning(double newTurn) {
-        return new Settings(theta, phi, newTurn, watched, source, generator);
+        return new Settings(theta, phi, newTurn, watched, source, generator, user);
     }
 
     Settings watching(boolean newWatched) {
-        return new Settings(theta, phi, turn, newWatched, source, generator);
+        return new Settings(theta, phi, turn, newWatched, source, generator, user);
     }
 
     Settings from(Source newSource) {
-        return new Settings(theta, phi, turn, watched, newSource, generator);
+        return new Settings(theta, phi, turn, watched, newSource, generator, user);
     }
 
     Settings with(Generator newGenerator) {
-        return new Settings(theta, phi, turn, watched, source, newGenerator);
+        return new Settings(theta, phi, turn, watched, source, newGenerator, user);
+    }
+
+    Settings with(UserState newUser) {
+        return new Settings(theta, phi, turn, watched, source, generator, newUser);
     }
 
     /** Along the next of X, Y and Z, or the next generator of SU(3). */
@@ -62,6 +69,11 @@ record Settings(double theta, double phi, double turn, boolean watched, Source s
             case "Y" -> "Z";
             default -> "X";
         });
+    }
+
+    /** The state of the atoms from a gun. */
+    InitialState state(SpinSystem system) {
+        return source == Source.USER ? user.state(system) : source.state(system, observable(system));
     }
 
     /** What an analyzer measures or a magnet turns about. */

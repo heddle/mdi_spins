@@ -60,6 +60,7 @@ final class DeviceArt {
         String text = switch (settings.source()) {
             case RANDOM -> "Random";
             case UP -> "+" + settings.symbol(system);
+            case USER -> "\u03c8";
             default -> "? " + (settings.source().ordinal() - Source.UNKNOWN_1.ordinal() + 1);
         };
         g.setColor(Color.WHITE);
