@@ -261,6 +261,14 @@ public final class DesktopSmoke {
         info(view, "The Bench", null);
         screenshot("17-info-buttons");
 
+        // Every view offers a picture of itself.
+        // The bench is last, because clicking an empty place there clears the selection.
+        picture(sphere, sphere.getImageComponent(), new Point(20, 20), "18-image-sphere");
+        edt(() -> ((FringeView) fringes).measure());
+        picture(fringes, fringes.getImageComponent(), new Point(5, 5), "19-image-fringes");
+        screenshot("19a-fringe-toolbar");
+        picture(view, view.container().getComponent(), new Point(5, 5), "20-image-bench");
+
         // Save and open through the menu and the file dialogs.
         Setup saved = bench.setup();
         File file = new File("target/smoke-experiment.json").getAbsoluteFile();
@@ -384,6 +392,26 @@ public final class DesktopSmoke {
                 }
             }
         });
+    }
+
+    /** Right-clicks a view, looks for Save Image in the menu, and draws what it would save. */
+    private static void picture(BaseView from, Component target, Point p, String name) throws Exception {
+        edt(() -> {
+            target.dispatchEvent(new MouseEvent(target, MouseEvent.MOUSE_PRESSED, System.currentTimeMillis(),
+                    InputEvent.BUTTON3_DOWN_MASK, p.x, p.y, 1, true, MouseEvent.BUTTON3));
+            javax.swing.JPopupMenu menu = from.getViewPopupMenu();
+            check(menu.isVisible(), "no menu for " + name);
+            check(java.util.Arrays.stream(menu.getComponents()).anyMatch(c -> c instanceof JMenuItem item
+                    && item.getText().startsWith("Save Image")), "no Save Image for " + name);
+            menu.setVisible(false);
+            try {
+                ImageIO.write(edu.cnu.mdi.graphics.GraphicsUtils.getComponentImage(from.getImageComponent(), 2),
+                        "png", new File("target/" + name + ".png"));
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+        pause();
     }
 
     private static javax.swing.AbstractButton infoButton(Container root) {

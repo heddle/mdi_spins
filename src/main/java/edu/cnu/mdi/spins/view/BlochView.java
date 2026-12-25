@@ -72,6 +72,9 @@ public final class BlochView extends BaseView {
         labels.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
         panel.addItem(labels);
         add(panel, BorderLayout.CENTER);
+        if (panel.isGLAvailable()) {
+            addViewPopupTrigger(panel.getGLJPanel());
+        }
 
         caption.setEditable(false);
         caption.setFocusable(false);
@@ -120,11 +123,6 @@ public final class BlochView extends BaseView {
     @Override
     public AbstractViewInfo getViewInfo() {
         return new BlochViewInfo();
-    }
-
-    @Override
-    public void viewInfo() {
-        SpinsInfo.show(this);
     }
 
     @Override

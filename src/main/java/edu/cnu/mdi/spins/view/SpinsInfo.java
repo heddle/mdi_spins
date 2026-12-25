@@ -3,8 +3,6 @@ package edu.cnu.mdi.spins.view;
 import java.util.List;
 
 import edu.cnu.mdi.view.AbstractViewInfo;
-import edu.cnu.mdi.view.BaseView;
-import edu.cnu.mdi.view.InfoDialogHelper;
 
 /** What the information pages of this program's views have in common: bullets in named sections. */
 abstract class SpinsInfo extends AbstractViewInfo {
@@ -56,14 +54,5 @@ abstract class SpinsInfo extends AbstractViewInfo {
     @Override
     public String getFooter() {
         return "MDI Spins, based on SPINS by Lichun Jia and David H. McIntyre, Oregon State University.";
-    }
-
-    /**
-     * Shows a view's information. The views of a window share one dialog, and MDI
-     * 1.2.5 only brings it forward if this view has used it before, even if it has
-     * shown another view's information since. This always fills it in again.
-     */
-    static void show(BaseView view) {
-        InfoDialogHelper.showInfoDialog(view, view.getViewInfo());
     }
 }

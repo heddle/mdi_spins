@@ -419,11 +419,6 @@ public final class BenchView extends BaseView {
     }
 
     @Override
-    public void viewInfo() {
-        SpinsInfo.show(this);
-    }
-
-    @Override
     public void prepareForExit() {
         run(false);
         super.prepareForExit();

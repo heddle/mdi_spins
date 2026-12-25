@@ -90,6 +90,8 @@ The app does not ask about unsaved experiments when you quit.
   (below).
 - Click the **i** button on any view for a page about how to use it, how to read it
   and the physics behind it.
+- To save or copy a picture of any view, right-click it and choose **Save Image**.
+  On the bench, right-click an empty place.
 - Undo and redo with the buttons or Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z.
 
 The predictions follow every change. If beams meet that cannot be joined, the

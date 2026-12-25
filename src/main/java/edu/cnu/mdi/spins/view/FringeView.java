@@ -2,6 +2,7 @@ package edu.cnu.mdi.spins.view;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +50,7 @@ public final class FringeView extends BaseView {
     private final transient Bench bench;
     private final transient Random random = new Random();
     private final transient PlotCanvas canvas;
+    private final PlotPanel plot;
     private final transient Curve theory;
     private final transient Curve measured;
 
@@ -106,7 +108,12 @@ public final class FringeView extends BaseView {
         north.add(controls, BorderLayout.CENTER);
         north.add(getInfoButton(), BorderLayout.EAST);
         add(north, BorderLayout.NORTH);
-        add(new PlotPanel(canvas, PlotPanel.BARE), BorderLayout.CENTER);
+        plot = new PlotPanel(canvas, PlotPanel.BARE);
+        // Outside the plot, so that it is not in pictures of it.
+        north.add(plot.getToolBar(), BorderLayout.SOUTH);
+        add(plot, BorderLayout.CENTER);
+        addViewPopupTrigger(plot);
+        addViewPopupTrigger(canvas);
         add(note, BorderLayout.SOUTH);
         canvas.standUp();
 
@@ -224,8 +231,8 @@ public final class FringeView extends BaseView {
     }
 
     @Override
-    public void viewInfo() {
-        SpinsInfo.show(this);
+    public Component getImageComponent() {
+        return plot;
     }
 
     @Override

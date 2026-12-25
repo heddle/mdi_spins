@@ -53,6 +53,8 @@ final class BenchViewInfo extends SpinsInfo {
                                 + "moved.",
                         "\u03c7\u00b2 compares all the counts with theory at once. The p-value is how often a "
                                 + "correct theory would do at least this badly.",
+                        "To save a picture of any view, right-click it and choose Save Image. On the bench, right-click "
+                                + "an empty place.",
                         "\"Fringe plot\" and \"Bloch sphere\" open views with information pages of their own."));
     }
 
