@@ -48,9 +48,8 @@ public final class SpinsApp extends BaseMDIApplication {
     }
 
     /**
-     * Shows the Bloch sphere, starting OpenGL the first time. That must not happen
-     * on the Swing thread: on macOS it needs the system's main thread, which may
-     * itself be waiting for Swing, and then both would wait forever.
+     * Shows the Bloch sphere, starting OpenGL the first time. That takes a few
+     * seconds, so it happens on another thread, and the bench stays in use.
      */
     private void showSphere() {
         if (sphere != null) {

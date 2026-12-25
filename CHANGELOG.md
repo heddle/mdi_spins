@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Uses MDI 3D 1.0.5.
+
 ## [0.1.7] - 2026-12-25
 
 - **Save Image**: right-click any view to save a picture of it or copy it to the
