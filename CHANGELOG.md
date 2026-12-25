@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-25
+
 - **Save Image**: right-click any view to save a picture of it or copy it to the
   clipboard, at up to 4 times its size.
 - Uses MDI 1.3.0.
