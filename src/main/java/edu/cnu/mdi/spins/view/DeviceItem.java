@@ -238,6 +238,7 @@ final class DeviceItem extends PathBasedItem {
             if (kind != Kind.GUN) {
                 DeviceArt.drawName(g, r, getDisplayName());
             }
+            drawStops(g, container);
             if (isSelected()) {
                 g.setColor(DeviceArt.SELECTED);
                 g.setStroke(new BasicStroke(2.5f));
@@ -253,6 +254,60 @@ final class DeviceItem extends PathBasedItem {
         } finally {
             g.dispose();
         }
+    }
+
+    private void drawStops(Graphics2D g, IContainer container) {
+        for (Port port : bench.stops(this)) {
+            if (port == wiring) {
+                continue;
+            }
+            Point output = output(container, port);
+            DeviceArt.drawStop(g, output, unit(container));
+            Rectangle label = stopLabel(g, container, port);
+            if (label != null) {
+                DeviceArt.drawStopText(g, label, unit(container), bench.stopShare(this, port),
+                        bench.stopTheory(this, port), container.getComponent().getBackground());
+            }
+        }
+    }
+
+    /** The pixels in one unit of the bench. */
+    private double unit(IContainer container) {
+        return getBounds(container).height / kind.height;
+    }
+
+    /** What a beam stop says, which is empty if there is nothing to tell. */
+    String stopText(Port port) {
+        return DeviceArt.stopText(bench.stopShare(this, port), bench.stopTheory(this, port));
+    }
+
+    /**
+     * Where the numbers of a beam stop go, or {@code null} if there are none or
+     * another device or the edge of the bench is in the way.
+     */
+    Rectangle stopLabel(Graphics2D g, IContainer container, Port port) {
+        String text = stopText(port);
+        if (text.isEmpty()) {
+            return null;
+        }
+        Rectangle label = DeviceArt.stopLabel(g, output(container, port), unit(container), text);
+        if (label.getMaxX() > container.getComponent().getWidth()
+                || ports().size() > 1 && label.height > unit(container) * kind.height / ports().size()) {
+            return null;
+        }
+        for (DeviceItem other : bench.devices()) {
+            if (other != this && other.space(container).intersects(label)) {
+                return null;
+            }
+        }
+        return label;
+    }
+
+    /** The place a device takes up, with the name under it. */
+    private Rectangle space(IContainer container) {
+        Rectangle r = getBounds(container);
+        int name = kind == Kind.GUN ? 0 : (int) (0.7 * unit(container));
+        return new Rectangle(r.x, r.y, r.width, r.height + name);
     }
 
     /** Selection is shown by an outline, and there is nothing to resize. */

@@ -206,6 +206,53 @@ class SetupTest {
         refuse(folder, change(json, "\"output\": \"DOWN\"", "\"output\": \"MIDDLE\""), "does not have the output");
     }
 
+    @Test
+    void finalCountersAndBeamStopsAccountForEveryAtom() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (Setup lab : labs) {
+                bench.open("Open Lab", lab);
+                bench.showTheory(true);
+                assertEverythingAddsUp(lab.title());
+            }
+            // The last lab, whose stops are not all alike.
+            DeviceItem first = device("Analyzer 1");
+            assertEquals(List.of(Port.MIDDLE, Port.DOWN), bench.stops(first));
+            assertEquals(1 / 3.0, bench.stopTheory(first, Port.MIDDLE), EPS);
+            assertEquals(1 / 3.0, bench.stopTheory(first, Port.DOWN), EPS);
+            // Nothing leaves by the middle at lambda 8, and the stop says so.
+            bench.change(first, first.settings().with(Generator.LAMBDA_8));
+            assertEquals(0, bench.stopTheory(first, Port.MIDDLE), EPS);
+            assertEquals("(0.0%)", first.stopText(Port.MIDDLE));
+
+            // A counter on the way counts atoms that end somewhere else.
+            bench.open("Open Lab", labs.get(1));
+            WireItem wire = bench.wires().stream().filter(w -> w.from() == device("Analyzer 1")).findFirst()
+                    .orElseThrow();
+            DeviceItem way = bench.insert(Kind.COUNTER, 9, 7, wire);
+            assertEquals(List.of(), bench.stops(way));
+            assertEquals(0.5, bench.probability(way), EPS);
+            assertEverythingAddsUp("a counter on the way");
+        });
+    }
+
+    private void assertEverythingAddsUp(String what) {
+        bench.send(5000);
+        double theory = 0;
+        double share = 0;
+        for (DeviceItem device : bench.devices()) {
+            if (device.kind() == Kind.COUNTER && !bench.isUsed(device, Port.OUT)) {
+                theory += bench.probability(device);
+                share += bench.tally().fraction(device.getDisplayName());
+            }
+            for (Port port : bench.stops(device)) {
+                theory += bench.stopTheory(device, port);
+                share += bench.stopShare(device, port);
+            }
+        }
+        assertEquals(1, theory, EPS, what);
+        assertEquals(1, share, EPS, what);
+    }
+
     private static String change(String json, String from, String to) {
         assertTrue(json.contains(from), from);
         return json.replaceFirst(java.util.regex.Pattern.quote(from), to);

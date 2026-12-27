@@ -67,6 +67,10 @@ The app does not ask about unsaved experiments when you quit.
 - To insert a new device, pick it from the palette and click a wire. The wire
   leads into it, and its first output leads on. Devices move apart if there is
   no room.
+- An output with no wire ends in a **beam stop**, a small dark bar with the share
+  of the atoms that end there and the theory in brackets. The final counters and
+  the stops add up to 100%. If there is no room for the numbers, point at the
+  output to read them.
 - A counter can go anywhere. Connect its output and it counts atoms and passes
   them on.
 - Select a device to change its settings in the panel. Double-click an analyzer
@@ -155,8 +159,9 @@ atoms go.
   each atom went, so the fringes disappear.
 - **The Bloch arrow** is the average of the Pauli matrices over the atoms in a
   beam. `Engine.spins` gives it for every input and output.
-- **Outputs that are not connected** are reported as exits, so the
-  probabilities always add up to 1.
+- **Outputs that are not connected** are exits. The probabilities of the exits and
+  of the counters where atoms stop always add up to 1. In χ² each of them is a
+  result of its own, and χ² appears once every possible one expects 5 atoms.
 
 ## How it is put together
 

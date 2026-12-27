@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "Joining spin-1 beams",
-  "notes": "All three beams from the X analyzer are joined, so every atom comes out up along Z, as it started. Delete the middle wire between the analyzers. Half the atoms are lost, and the rest go up or down but never to the middle counter. Then delete one more wire.",
+  "notes": "All three beams from the X analyzer are joined, so every atom comes out up along Z, as it started. Delete the middle wire between the analyzers. Half the atoms now end at a beam stop on Analyzer 1, and the rest go up or down but never to the middle counter. Then delete one more wire.",
   "hideTheory": false,
   "system": "SPIN_ONE",
   "devices": [

@@ -548,6 +548,115 @@ class BenchViewTest {
         });
     }
 
+    @Test
+    void anOutputWithoutAWireEndsInABeamStop() throws Exception {
+        onEdt(() -> {
+            DeviceItem analyzer = device("Analyzer 1");
+            assertEquals(List.of(), bench.stops(analyzer));
+            assertEquals(List.of(), bench.stops(device("Counter 1")));
+            Setup before = bench.setup();
+
+            WireItem wire = bench.wires().stream().filter(w -> w.port() == Port.UP).findFirst().orElseThrow();
+            view.container().selectAllItems(false);
+            wire.getLayer().selectItem(wire, true);
+            view.container().deleteSelectedItemsUndoably();
+            assertEquals(List.of(Port.UP), bench.stops(analyzer));
+            assertEquals("(50.0%)", analyzer.stopText(Port.UP));
+            // Nothing but the wire is gone from what would be saved.
+            assertEquals(before.devices(), bench.setup().devices());
+            assertEquals(before.wires().size() - 1, bench.setup().wires().size());
+
+            view.container().undo();
+            assertEquals(List.of(), bench.stops(analyzer));
+            assertEquals(before, bench.setup());
+            view.container().redo();
+            assertEquals(List.of(Port.UP), bench.stops(analyzer));
+
+            // It can be wired from there as before, by dragging or with the Connect tool.
+            drag(analyzer, output("Analyzer 1", Port.UP), device("Counter 1").getFocusPoint(view.container()));
+            assertEquals(List.of(), bench.stops(analyzer));
+            view.container().undo();
+            view.connectTool().setSelected(true);
+            press(output("Analyzer 1", Port.UP));
+            release(output("Analyzer 1", Port.UP));
+            click(device("Counter 1"));
+            assertEquals(List.of(), bench.stops(analyzer));
+            view.container().undo();
+            assertEquals(List.of(Port.UP), bench.stops(analyzer));
+
+            // The bar and its numbers are not part of the device.
+            assertNull(bench.deviceAt(pixel(analyzer.getFocus().x + 1.5, analyzer.getFocus().y + 0.45)));
+        });
+    }
+
+    @Test
+    void aBeamStopShowsWhatItMay() throws Exception {
+        onEdt(() -> {
+            bench.clear();
+            DeviceItem gun = device("Gun");
+            assertEquals("(100.0%)", gun.stopText(Port.OUT));
+            bench.showTheory(false);
+            assertEquals("", gun.stopText(Port.OUT));
+            bench.send(10);
+            assertEquals("100.0%", gun.stopText(Port.OUT));
+            bench.showTheory(true);
+            assertEquals("100.0% (100.0%)", gun.stopText(Port.OUT));
+
+            // Moving keeps the counts.
+            select(gun);
+            Point at = gun.getFocusPoint(view.container());
+            drag(gun, at, new Point(at.x + 60, at.y + 60));
+            assertEquals("100.0% (100.0%)", gun.stopText(Port.OUT));
+
+            // Beams that overlap give no prediction, so there is nothing to say.
+            DeviceItem analyzer = bench.place(Kind.ANALYZER, 7, 7);
+            DeviceItem magnet = bench.place(Kind.MAGNET, 11, 9);
+            DeviceItem end = bench.place(Kind.ANALYZER, 15, 7);
+            bench.change(magnet, magnet.settings().along("X").turning(90));
+            bench.connect(gun, Port.OUT, analyzer);
+            bench.connect(analyzer, Port.UP, magnet);
+            bench.connect(magnet, Port.OUT, end);
+            bench.connect(analyzer, Port.DOWN, end);
+            assertNotNull(bench.problem());
+            assertEquals(2, bench.stops(end).size());
+            assertEquals("", end.stopText(Port.UP));
+        });
+    }
+
+    @Test
+    void theNumbersAtBeamStopsDoNotOverlap() throws Exception {
+        onEdt(() -> {
+            java.awt.Graphics2D g = new java.awt.image.BufferedImage(1, 1, 1).createGraphics();
+            for (SpinSystem system : List.of(SpinSystem.SPIN_ONE, SpinSystem.SU3)) {
+                bench.setSystem(system);
+                bench.clear();
+                DeviceItem analyzer = bench.place(Kind.ANALYZER, 8, 7);
+                bench.connect(device("Gun"), Port.OUT, analyzer);
+                bench.send(1000);
+                assertEquals(3, bench.stops(analyzer).size());
+                java.awt.Rectangle last = null;
+                for (Port port : bench.stops(analyzer)) {
+                    java.awt.Rectangle label = analyzer.stopLabel(g, view.container(), port);
+                    assertNotNull(label);
+                    assertTrue(last == null || !last.intersects(label));
+                    assertFalse(analyzer.getBounds(view.container()).intersects(label));
+                    last = label;
+                }
+                // With something in the way, or at the edge, the numbers are left out.
+                DeviceItem counter = bench.place(Kind.COUNTER, 11, 7);
+                assertNull(analyzer.stopLabel(g, view.container(), Port.MIDDLE));
+                select(counter);
+                view.container().deleteSelectedItemsUndoably();
+                analyzer.place(19, 7);
+                assertNull(analyzer.stopLabel(g, view.container(), Port.MIDDLE));
+                mouse(MouseEvent.MOUSE_MOVED, output("Analyzer 1", Port.MIDDLE));
+                String tip = ((javax.swing.JComponent) view.container().getComponent()).getToolTipText();
+                assertEquals("Atoms that end here: "
+                        + analyzer.stopText(Port.MIDDLE).replace(" (33.3%)", ", theory 33.3%"), tip);
+            }
+        });
+    }
+
     // ----------------------------------------------------------------- helpers
 
     private DeviceItem device(String name) {

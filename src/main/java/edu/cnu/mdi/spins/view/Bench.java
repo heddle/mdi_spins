@@ -477,6 +477,27 @@ final class Bench {
                 : prediction.at(item.getDisplayName());
     }
 
+    /**
+     * The outputs of a device that end in a beam stop, because they have no wire. A
+     * counter is an end in itself. These are drawn but are not things on the bench.
+     */
+    List<Port> stops(DeviceItem item) {
+        return item.kind() == Kind.COUNTER ? List.of()
+                : item.ports().stream().filter(port -> !isUsed(item, port)).toList();
+    }
+
+    /** The predicted share of the atoms at a beam stop, or NaN if there is none to show. */
+    double stopTheory(DeviceItem item, Port port) {
+        return prediction == null || !theoryShown ? Double.NaN
+                : prediction.leaving(item.getDisplayName(), item.ports().indexOf(port));
+    }
+
+    /** The share of the atoms sent that ended at a beam stop, or NaN before any are sent. */
+    double stopShare(DeviceItem item, Port port) {
+        return prediction == null || tally.sent() == 0 ? Double.NaN
+                : (double) tally.lost(item.getDisplayName(), item.ports().indexOf(port)) / tally.sent();
+    }
+
     // ------------------------------------------------------------------ atoms
 
     /** Sends atoms from the gun, unless the experiment has a problem. */

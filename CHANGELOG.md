@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- **Beam stops**: an output with no wire now ends in a small bar that shows the
+  share of the atoms leaving there, measured and in theory. The final counters and
+  the stops add up to 100%. This takes the place of the line under the results.
+- χ² treats each unconnected output as a result of its own, not all of them
+  as one. It now waits until each expects at least 5 atoms.
 - Uses MDI 3D 1.0.5.
 
 ## [0.1.7] - 2026-12-25

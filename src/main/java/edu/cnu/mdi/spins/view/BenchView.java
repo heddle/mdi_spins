@@ -352,15 +352,8 @@ public final class BenchView extends BaseView {
         theory.setSelected(bench.theoryShown());
         updateGuide();
         updateHint();
-        if (bench.problem() != null) {
-            status.setText(html("<font color='#c53030'>" + bench.problem() + ".</font>"));
-        } else if (bench.prediction() != null) {
-            // This is part of the theory, so it goes when the theory is hidden.
-            double lost = bench.prediction().lost();
-            status.setText(html(!bench.theoryShown() ? "" : lost > 5e-4
-                    ? DeviceArt.percent(lost) + " of the atoms leave through outputs that are not connected."
-                    : "Every atom reaches a counter."));
-        }
+        status.setText(bench.problem() == null ? ""
+                : html("<font color='#c53030'>" + bench.problem() + ".</font>"));
         results.setText(html(results()));
         updateHistoryButtons();
         // Edits are recorded after listeners hear about a gesture, so look again once it is over.

@@ -22,9 +22,13 @@ public final class Tally {
 
     private final Map<String, Long> counts = new HashMap<>();
     private long sent;
-    private long lost;
+    private final Map<Exit, Long> exits = new HashMap<>();
     private long uncounted;
     private Fate last;
+
+    /** An unconnected output of a device. */
+    private record Exit(String device, int output) {
+    }
 
     /**
      * How well counts agree with theory.
@@ -41,7 +45,9 @@ public final class Tally {
             sent++;
             List<String> counters = last.counters();
             counters.forEach(counter -> counts.merge(counter, 1L, Long::sum));
-            lost += last.counted() ? 0 : 1;
+            if (!last.counted()) {
+                exits.merge(new Exit(last.device(), last.output()), 1L, Long::sum);
+            }
             uncounted += counters.isEmpty() ? 1 : 0;
         }
     }
@@ -49,7 +55,7 @@ public final class Tally {
     public void clear() {
         counts.clear();
         sent = 0;
-        lost = 0;
+        exits.clear();
         uncounted = 0;
         last = null;
     }
@@ -64,7 +70,12 @@ public final class Tally {
 
     /** The atoms that left through unconnected outputs. */
     public long lost() {
-        return lost;
+        return exits.values().stream().mapToLong(Long::longValue).sum();
+    }
+
+    /** The atoms that left through one unconnected output. */
+    public long lost(String device, int output) {
+        return exits.getOrDefault(new Exit(device, output), 0L);
     }
 
     /** The atoms that no counter recorded. */
@@ -93,13 +104,17 @@ public final class Tally {
 
     /**
      * Compares where the atoms ended with the prediction they came from. Counts
-     * made on the way are left out, so that no atom is used twice.
+     * made on the way are left out, so that no atom is used twice. Each counter and
+     * each unconnected output is a result of its own.
      *
      * @return {@code null} if there are too few atoms, or only one possible result
      */
     public Agreement compare(Prediction prediction) {
         Set<String> counters = new HashSet<>();
         prediction.fates().stream().filter(Fate::counted).forEach(f -> counters.add(f.device()));
+        Set<Exit> outputs = new HashSet<>();
+        prediction.fates().stream().filter(f -> !f.counted())
+                .forEach(f -> outputs.add(new Exit(f.device(), f.output())));
         double chiSquared = 0;
         int results = 0;
         for (String counter : counters) {
@@ -112,12 +127,15 @@ public final class Tally {
                 results++;
             }
         }
-        if (prediction.lost() > MIN_PROBABILITY) {
-            if (prediction.lost() * sent < MIN_EXPECTED) {
-                return null;
+        for (Exit exit : outputs) {
+            double p = prediction.leaving(exit.device(), exit.output());
+            if (p > MIN_PROBABILITY) {
+                if (p * sent < MIN_EXPECTED) {
+                    return null;
+                }
+                chiSquared += term(lost(exit.device(), exit.output()), p * sent);
+                results++;
             }
-            chiSquared += term(lost(), prediction.lost() * sent);
-            results++;
         }
         int freedom = results - 1;
         return freedom < 1 ? null

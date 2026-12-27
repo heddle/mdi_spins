@@ -57,8 +57,8 @@ class TallyTest {
         assertEquals(10_000, tally.count("a") + tally.lost());
         assertEquals(10_000, tally.count("way") + tally.uncounted());
         assertEquals(0.8, tally.fraction("way"), 5 * tally.error("way"));
-        // Two places to end: counter a, or lost.
-        assertEquals(1, tally.compare(p).degreesOfFreedom());
+        // Three places to end: counter a, and two outputs of z.
+        assertEquals(2, tally.compare(p).degreesOfFreedom());
     }
 
     @Test
@@ -124,5 +124,46 @@ class TallyTest {
     @Test
     void aScanLeavesOutAnglesWhereBeamsCannotBeJoined() {
         assertEquals(Set.of(0, 360, 720), Scan.predict(interferometer(Direction.X), "m", 20).keySet());
+    }
+
+    @Test
+    void lostAtomsAreCountedByOutput() {
+        List<Sighting> passed = List.of(new Sighting("way", -1));
+        Prediction p = new Prediction(List.of(new Fate("a", -1, List.of(), 0.4),
+                new Fate("z", 1, passed, 0.1), new Fate("z", 1, List.of(), 0.1),
+                new Fate("z", 2, List.of(), 0.1), new Fate("y", 1, List.of(), 0.3)));
+        Tally tally = new Tally();
+        tally.send(p, 10_000, new Random(1));
+
+        assertEquals(tally.lost(), tally.lost("z", 1) + tally.lost("z", 2) + tally.lost("y", 1));
+        assertEquals(10_000, tally.lost() + tally.count("a"));
+        assertEquals(2000, tally.lost("z", 1), 200);
+        assertEquals(1000, tally.lost("z", 2), 150);
+        assertEquals(0, tally.lost("z", 0));
+
+        // Counter a and three outputs, though one of them has two fates.
+        Tally.Agreement agreement = tally.compare(p);
+        assertEquals(3, agreement.degreesOfFreedom());
+        double expected = 0;
+        for (double[] result : new double[][] { { tally.count("a"), 4000 }, { tally.lost("z", 1), 2000 },
+                { tally.lost("z", 2), 1000 }, { tally.lost("y", 1), 3000 } }) {
+            expected += Math.pow(result[0] - result[1], 2) / result[1];
+        }
+        assertEquals(expected, agreement.chiSquared(), 1e-9);
+
+        tally.clear();
+        assertEquals(0, tally.lost());
+        assertEquals(0, tally.lost("z", 1));
+    }
+
+    @Test
+    void chiSquaredWaitsForEveryOutputToExpectEnoughAtoms() {
+        Prediction p = new Prediction(List.of(new Fate("a", -1, List.of(), 0.5),
+                new Fate("z", 0, List.of(), 0.49), new Fate("z", 1, List.of(), 0.01)));
+        Tally tally = new Tally();
+        tally.send(p, 499, new Random(1));
+        assertNull(tally.compare(p));
+        tally.send(p, 1, new Random(2));
+        assertEquals(2, tally.compare(p).degreesOfFreedom());
     }
 }

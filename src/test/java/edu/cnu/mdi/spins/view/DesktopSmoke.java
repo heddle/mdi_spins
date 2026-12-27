@@ -196,6 +196,35 @@ public final class DesktopSmoke {
         edt(() -> menuItem("Labs", 9).doClick());
         screenshot("10-lab-spin-1");
 
+        // Beam stops: a gap in the middle of joined beams, two in a lab, and three on one analyzer.
+        edt(() -> menuItem("Labs", 9).doClick());
+        pause();
+        edt(() -> {
+            WireItem gone = bench.wires().stream().filter(w -> w.port() == Port.MIDDLE).findFirst().orElseThrow();
+            view.container().selectAllItems(false);
+            gone.getLayer().selectItem(gone, true);
+            view.container().deleteSelectedItemsUndoably();
+        });
+        edt(() -> button("1000").doClick());
+        screenshot("10e-stop-between-wires");
+        edt(() -> menuItem("Labs", 10).doClick());
+        pause();
+        edt(() -> button("1000").doClick());
+        screenshot("10f-lab-stops");
+        edt(() -> {
+            view.container().selectAllItems(false);
+            WireItem up = bench.wires().stream().filter(w -> w.from() == device("Analyzer 1")).findFirst().orElseThrow();
+            up.getLayer().selectItem(up, true);
+            view.container().deleteSelectedItemsUndoably();
+        });
+        edt(() -> button("1000").doClick());
+        check(bench.stops(device("Analyzer 1")).size() == 3, "expected three beam stops");
+        screenshot("10g-three-stops");
+        java.awt.Dimension big = app.getSize();
+        edt(() -> app.setSize(1024, 640));
+        screenshot("10h-three-stops-small");
+        edt(() -> app.setSize(big));
+
         edt(() -> menuItem("Labs", 10).doClick());
         pause();
         click(device("Analyzer 2").getFocusPoint(view.container()), 1);

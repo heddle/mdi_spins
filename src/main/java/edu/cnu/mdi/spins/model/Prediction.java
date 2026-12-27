@@ -64,6 +64,15 @@ public record Prediction(List<Fate> fates) {
         return fates.stream().filter(f -> !f.counted()).mapToDouble(Fate::probability).sum();
     }
 
+    /**
+     * The probability that an atom leaves through one unconnected output. What was
+     * recorded on the way splits an exit into several fates, which are added here.
+     */
+    public double leaving(String device, int output) {
+        return fates.stream().filter(f -> !f.counted() && f.output() == output && f.device().equals(device))
+                .mapToDouble(Fate::probability).sum();
+    }
+
     /** Sends one atom through the experiment. */
     public Fate sample(RandomGenerator random) {
         double left = random.nextDouble() * fates.stream().mapToDouble(Fate::probability).sum();

@@ -15,6 +15,7 @@ import java.awt.geom.Ellipse2D;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
+import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 
 import edu.cnu.mdi.component.DrawnToggleButton;
@@ -227,6 +228,7 @@ final class ConnectTool extends DrawnToggleButton implements MouseListener, Mous
         WireItem wire = putting && p != null && (device == null || !device.covers(container, p))
                 ? bench.wireAt(p) : null;
         Port output = device == null || putting ? null : isSelected() ? source(device, p) : device.portAt(container, p);
+        ((JComponent) container.getComponent()).setToolTipText(stopTip(device, p));
         boolean moved = device != over || output != overPort || wire != overWire;
         overWire = wire;
         over = device;
@@ -236,6 +238,19 @@ final class ConnectTool extends DrawnToggleButton implements MouseListener, Mous
         if (moved || drawing()) {
             container.refresh();
         }
+    }
+
+    /** Reads out the beam stop at an output, whose numbers may have had no room, or {@code null}. */
+    private String stopTip(DeviceItem device, Point p) {
+        Port port = device == null || placing.getAsBoolean() ? null : device.portAt(container, p);
+        if (port == null || !bench.stops(device).contains(port) || device.stopText(port).isEmpty()) {
+            return null;
+        }
+        double share = bench.stopShare(device, port);
+        double theory = bench.stopTheory(device, port);
+        return "Atoms that end here: " + (Double.isNaN(share) ? "" : DeviceArt.percent(share))
+                + (Double.isNaN(share) || Double.isNaN(theory) ? "" : ", ")
+                + (Double.isNaN(theory) ? "" : "theory " + DeviceArt.percent(theory));
     }
 
     private void refresh() {

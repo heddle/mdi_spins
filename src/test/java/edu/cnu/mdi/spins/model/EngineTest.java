@@ -317,4 +317,27 @@ class EngineTest {
         assertEquals(1, Matrix.projector(expected)
                 .times(actual.components().get(0).state()).normSquared(), EPS);
     }
+
+    @Test
+    void whatWasRecordedOnTheWayIsAddedUpAtAnExit() {
+        // The watched analyzer splits the exit at "end" in two.
+        Prediction p = checked(new Bench(SpinSystem.SPIN_HALF, Direction.Z, 0)
+                .watched("x", Direction.X).analyzer("end", Direction.Z)
+                .wire("gun", 0, "x").wire("x", 0, "end").wire("x", 1, "end").solve());
+        assertEquals(2, p.fates().stream().filter(f -> f.device().equals("end") && f.output() == 1).count());
+        assertEquals(0.5, p.leaving("end", 0), EPS);
+        assertEquals(0.5, p.leaving("end", 1), EPS);
+        assertEquals(p.lost(), p.leaving("end", 0) + p.leaving("end", 1), EPS);
+
+        // So does a counter in one arm.
+        p = checked(new Bench(SpinSystem.SPIN_HALF, Direction.Z, 0)
+                .analyzer("x", Direction.X).counter("way").analyzer("end", Direction.Z)
+                .wire("gun", 0, "x").wire("x", 0, "way").wire("way", 0, "end").wire("x", 1, "end").solve());
+        assertEquals(0.5, p.at("way"), EPS);
+        assertEquals(0.5, p.leaving("end", 0), EPS);
+        assertEquals(0.5, p.leaving("end", 1), EPS);
+        assertEquals(0, p.leaving("way", -1), EPS);
+        assertEquals(0, p.leaving("x", 0), EPS);
+        assertEquals(0, p.leaving("nowhere", 0), EPS);
+    }
 }

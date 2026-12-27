@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
@@ -25,6 +26,9 @@ final class DeviceArt {
 
     /** How far across an analyzer the boxes for its outputs begin. */
     static final double PORTS_START = 0.64;
+
+    /** How far a beam stop is from its output, in units of the bench. */
+    private static final double STUB = 0.36;
 
     private static final Color GUN = new Color(0x4a5568);
     private static final Color ANALYZER = new Color(0x2b5fb0);
@@ -168,6 +172,60 @@ final class DeviceArt {
         String predicted = Double.isNaN(theory) ? "" : "theory " + percent(theory);
         center(g, share + (share.isEmpty() || predicted.isEmpty() ? "" : ", ") + predicted, r.getCenterX(),
                 r.y + r.height * 0.54, r.height * 0.2f);
+    }
+
+    /**
+     * Draws a beam stop: a short stub that ends in a bar.
+     *
+     * @param unit the pixels in one unit of the bench
+     */
+    static void drawStop(Graphics2D g, Point output, double unit) {
+        double x = output.x + STUB * unit;
+        g.setColor(WIRE);
+        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+        g.draw(new Line2D.Double(output.x, output.y, x, output.y));
+        g.setColor(COUNTER);
+        g.setStroke(new BasicStroke((float) Math.max(3, 0.1 * unit), BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+        g.draw(new Line2D.Double(x, output.y - 0.2 * unit, x, output.y + 0.2 * unit));
+    }
+
+    /** What a beam stop says: the measured share, then the theory in brackets. Either may be NaN. */
+    static String stopText(double share, double theory) {
+        return measured(share, theory) + predicted(theory);
+    }
+
+    private static String measured(double share, double theory) {
+        return Double.isNaN(share) ? "" : percent(share) + (Double.isNaN(theory) ? "" : " ");
+    }
+
+    private static String predicted(double theory) {
+        return Double.isNaN(theory) ? "" : "(" + percent(theory) + ")";
+    }
+
+    /** Where the text of a beam stop goes. */
+    static Rectangle stopLabel(Graphics2D g, Point output, double unit, String text) {
+        FontMetrics metrics = g.getFontMetrics(stopFont(unit));
+        int height = metrics.getAscent() + metrics.getDescent();
+        return new Rectangle((int) Math.round(output.x + (STUB + 0.13) * unit), output.y - height / 2,
+                metrics.stringWidth(text), height);
+    }
+
+    static void drawStopText(Graphics2D g, Rectangle r, double unit, double share, double theory, Color bench) {
+        // Lets the numbers be read where a wire runs behind them.
+        g.setColor(new Color(bench.getRed(), bench.getGreen(), bench.getBlue(), 215));
+        g.fillRoundRect(r.x - 2, r.y, r.width + 4, r.height, 6, 6);
+        g.setFont(stopFont(unit));
+        FontMetrics metrics = g.getFontMetrics();
+        int y = r.y + metrics.getAscent();
+        String measured = measured(share, theory);
+        g.setColor(COUNTER);
+        g.drawString(measured, r.x, y);
+        g.setColor(THEORY);
+        g.drawString(predicted(theory), r.x + metrics.stringWidth(measured), y);
+    }
+
+    private static Font stopFont(double unit) {
+        return font((float) Math.max(8, 0.28 * unit), Font.PLAIN);
     }
 
     static String percent(double probability) {

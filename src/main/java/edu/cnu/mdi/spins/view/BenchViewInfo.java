@@ -33,6 +33,8 @@ final class BenchViewInfo extends SpinsInfo {
                         "Click a device in the palette, then click the bench to put it there. Drag it to move it.",
                         "To wire devices, click Connect, click an output, then click the device it feeds. Press Esc "
                                 + "when done. With the pointer, you can also drag from an output.",
+                        "An output with no wire ends in a beam stop, a small dark bar. Wire the output and the stop "
+                                + "is gone.",
                         "To insert a device into a wire, pick it from the palette and click the wire.",
                         "An output holds one wire, and a new one replaces it. Several wires may enter one device.",
                         "To remove a device or wire, select it and press Delete."),
@@ -49,9 +51,15 @@ final class BenchViewInfo extends SpinsInfo {
                         "Send from 1 to 10,000 atoms at a time, or press Go to keep them coming.",
                         "The green bar in a counter is its share of the atoms, with the standard error. The orange "
                                 + "line is the theory. Turn off \"Show theory\" to hide every prediction.",
+                        "The numbers at a beam stop are the share of the atoms that end there, with the theory in "
+                                + "brackets. The final counters and the stops add up to 100%. If there is no room for "
+                                + "the numbers, point at the output to read them.",
+                        "\"Not counted\" is the number of atoms that no counter recorded. An atom can pass through a "
+                                + "counter and then end at a stop, so the stops can hold more than that.",
                         "Counts start again from zero when the experiment changes, but not when a device is only "
                                 + "moved.",
-                        "\u03c7\u00b2 compares all the counts with theory at once. The p-value is how often a "
+                        "\u03c7\u00b2 compares all the counts with theory at once, those at the stops too. It appears when "
+                                + "every possible result expects at least 5 atoms. The p-value is how often a "
                                 + "correct theory would do at least this badly.",
                         "To save a picture of any view, right-click it and choose Save Image. On the bench, right-click "
                                 + "an empty place.",
