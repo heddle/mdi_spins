@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-27
+
 - **Beam stops**: an output with no wire now ends in a small bar that shows the
   share of the atoms leaving there, measured and in theory. The final counters and
   the stops add up to 100%. This takes the place of the line under the results.

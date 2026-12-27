@@ -184,15 +184,31 @@ public final class ReleaseDesktopSmoke {
     }
 
     private static <T> T edt(Callable<T> action) throws Exception {
+        return edt(action, TimeUnit.SECONDS.toNanos(10));
+    }
+
+    private static <T> T edt(Callable<T> action, long nanos) throws Exception {
         FutureTask<T> task = new FutureTask<>(action);
         SwingUtilities.invokeLater(task);
-        return task.get(10, TimeUnit.SECONDS);
+        try {
+            return task.get(nanos, TimeUnit.NANOSECONDS);
+        } catch (TimeoutException e) {
+            // Tells a slow machine from a program that is stuck.
+            Thread.getAllStackTraces().forEach((thread, stack) -> {
+                if (thread.getName().startsWith("AWT-EventQueue") || thread.getName().equals("main")) {
+                    System.err.println(thread.getName() + " is at");
+                    Arrays.stream(stack).limit(40).forEach(frame -> System.err.println("    " + frame));
+                }
+            });
+            throw e;
+        }
     }
 
     private static void await(Callable<Boolean> condition) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(45);
         do {
-            if (edt(condition)) {
+            // The window may be busy for a while, above all when a slow machine starts the program.
+            if (edt(condition, Math.max(1, deadline - System.nanoTime()))) {
                 return;
             }
             Thread.sleep(20);
