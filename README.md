@@ -11,11 +11,13 @@ labs lead from splitting a beam to the three states of SU(3).
 
 ## For a class
 
-A [four-page primer](https://github.com/heddle/mdi_spins/raw/main/docs/primer/MDI-Spins-Primer.pdf)
-(PDF) takes students from installing Java to their first interference
-experiment. It follows Experiments 1 to 4 in Chapter 1 of McIntyre's *Quantum
-Mechanics*. There is also a [Word file](https://github.com/heddle/mdi_spins/raw/main/docs/primer/MDI-Spins-Primer.docx)
-to adapt for your own course.
+A four-page primer takes students from installing Java to their first
+interference experiment. It follows Experiments 1 to 4 in Chapter 1 of McIntyre's
+*Quantum Mechanics*. The Word files are there to adapt for your own course.
+
+- **For students**, with space for predictions and explanations:
+  [PDF](https://github.com/heddle/mdi_spins/raw/main/docs/primer/MDI-Spins-Primer-Student.pdf) · [Word](https://github.com/heddle/mdi_spins/raw/main/docs/primer/MDI-Spins-Primer-Student.docx)
+- **With the answers explained**: [PDF](https://github.com/heddle/mdi_spins/raw/main/docs/primer/MDI-Spins-Primer.pdf) · [Word](https://github.com/heddle/mdi_spins/raw/main/docs/primer/MDI-Spins-Primer.docx)
 
 ## Run the prebuilt download
 
