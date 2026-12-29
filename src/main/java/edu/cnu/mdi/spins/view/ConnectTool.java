@@ -242,7 +242,19 @@ final class ConnectTool extends DrawnToggleButton implements MouseListener, Mous
 
     /** Reads out the beam stop at an output, whose numbers may have had no room, or {@code null}. */
     private String stopTip(DeviceItem device, Point p) {
-        Port port = device == null || placing.getAsBoolean() ? null : device.portAt(container, p);
+        if (p == null || placing.getAsBoolean()) {
+            return null;
+        }
+        Port port = device == null ? null : device.portAt(container, p);
+        if (port == null && (device == null || !device.covers(container, p))) {
+            // The bar and its numbers will do as well.
+            StopLabels.Label label = StopLabels.layout(bench, container).stream().filter(l -> l.covers(p)).findFirst()
+                    .orElse(null);
+            if (label != null) {
+                device = label.device();
+                port = label.port();
+            }
+        }
         if (port == null || !bench.stops(device).contains(port) || device.stopText(port).isEmpty()) {
             return null;
         }

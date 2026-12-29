@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- The numbers at a beam stop no longer vanish when a device is in the way. They go
+  one above the other, or under or over the stop or its device, wherever there is
+  room. If there is none, three dots show that there is something to read: point at
+  them. Pointing at the bar or its numbers now works too, not only at the output.
+- The percentages in a counter no longer spill over its sides in a small window.
+
 ## [0.1.8] - 2026-12-27
 
 - **Beam stops**: an output with no wire now ends in a small bar that shows the

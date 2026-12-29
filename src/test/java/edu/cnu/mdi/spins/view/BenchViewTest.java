@@ -624,37 +624,128 @@ class BenchViewTest {
     }
 
     @Test
-    void theNumbersAtBeamStopsDoNotOverlap() throws Exception {
+    void withRoomTheNumbersAtBeamStopsAreBesideThem() throws Exception {
         onEdt(() -> {
-            java.awt.Graphics2D g = new java.awt.image.BufferedImage(1, 1, 1).createGraphics();
-            for (SpinSystem system : List.of(SpinSystem.SPIN_ONE, SpinSystem.SU3)) {
+            for (SpinSystem system : SpinSystem.values()) {
                 bench.setSystem(system);
                 bench.clear();
                 DeviceItem analyzer = bench.place(Kind.ANALYZER, 8, 7);
                 bench.connect(device("Gun"), Port.OUT, analyzer);
                 bench.send(1000);
-                assertEquals(3, bench.stops(analyzer).size());
-                java.awt.Rectangle last = null;
-                for (Port port : bench.stops(analyzer)) {
-                    java.awt.Rectangle label = analyzer.stopLabel(g, view.container(), port);
-                    assertNotNull(label);
-                    assertTrue(last == null || !last.intersects(label));
-                    assertFalse(analyzer.getBounds(view.container()).intersects(label));
-                    last = label;
+                assertEquals(analyzer.ports().size(), labels().size());
+                for (StopLabels.Label label : labels()) {
+                    assertFalse(label.hidden());
+                    assertFalse(label.stacked());
+                    assertTrue(label.box().x > label.bar().getMaxX());
+                    assertEquals(label.bar().getCenterY(), label.box().getCenterY(), 2);
                 }
-                // With something in the way, or at the edge, the numbers are left out.
-                DeviceItem counter = bench.place(Kind.COUNTER, 11, 7);
-                assertNull(analyzer.stopLabel(g, view.container(), Port.MIDDLE));
-                select(counter);
-                view.container().deleteSelectedItemsUndoably();
-                analyzer.place(19, 7);
-                assertNull(analyzer.stopLabel(g, view.container(), Port.MIDDLE));
-                mouse(MouseEvent.MOUSE_MOVED, output("Analyzer 1", Port.MIDDLE));
-                String tip = ((javax.swing.JComponent) view.container().getComponent()).getToolTipText();
-                assertEquals("Atoms that end here: "
-                        + analyzer.stopText(Port.MIDDLE).replace(" (33.3%)", ", theory 33.3%"), tip);
+                assertNothingIsCovered();
             }
         });
+    }
+
+    /** The gaps in the primer's third experiment are too narrow for the numbers on one line. */
+    @Test
+    void betweenAnalyzersTheNumbersFindAnotherPlace() throws Exception {
+        onEdt(() -> {
+            bench.clear();
+            DeviceItem first = bench.place(Kind.ANALYZER, 6, 7);
+            DeviceItem second = bench.place(Kind.ANALYZER, 9.5, 7);
+            DeviceItem third = bench.place(Kind.ANALYZER, 13, 7);
+            bench.connect(device("Gun"), Port.OUT, first);
+            bench.connect(first, Port.UP, second);
+            bench.connect(second, Port.UP, third);
+            bench.change(second, second.settings().along("X"));
+            bench.send(1000);
+            assertEquals(4, labels().size());
+            assertTrue(labels().stream().noneMatch(StopLabels.Label::hidden));
+            assertTrue(labels().stream().anyMatch(StopLabels.Label::stacked));
+            assertNothingIsCovered();
+
+            // Pointing at the numbers themselves reads them out too.
+            StopLabels.Label label = labels().get(0);
+            assertEquals("Atoms that end here: " + first.stopText(Port.DOWN).replace(" (50.0%)", ", theory 50.0%"),
+                    tipAt(new Point((int) label.box().getCenterX(), (int) label.box().getCenterY())));
+        });
+    }
+
+    @Test
+    void numbersWithoutRoomLeaveAMark() throws Exception {
+        onEdt(() -> {
+            bench.setSystem(SpinSystem.SPIN_ONE);
+            bench.clear();
+            DeviceItem analyzer = bench.place(Kind.ANALYZER, 8, 7);
+            bench.connect(device("Gun"), Port.OUT, analyzer);
+            bench.place(Kind.COUNTER, 11.1, 7);
+            bench.send(1000);
+            StopLabels.Label middle = labels().stream().filter(l -> l.port() == Port.MIDDLE).findFirst()
+                    .orElseThrow();
+            assertTrue(middle.hidden());
+            assertNothingIsCovered();
+            assertEquals("Atoms that end here: "
+                    + analyzer.stopText(Port.MIDDLE).replace(" (33.3%)", ", theory 33.3%"),
+                    tipAt(output("Analyzer 1", Port.MIDDLE)));
+        });
+    }
+
+    /** Whatever the clutter and the size of the window, nothing is covered and nothing goes unsaid. */
+    @Test
+    void theNumbersAtBeamStopsNeverCoverAnything() throws Exception {
+        onEdt(() -> {
+            java.util.Random random = new java.util.Random(7);
+            for (int trial = 0; trial < 150; trial++) {
+                view.container().setBounds(0, 0, 500 + random.nextInt(900), 350 + random.nextInt(500));
+                view.container().setDirty(true);
+                bench.setSystem(SpinSystem.values()[trial % 3]);
+                bench.clear();
+                DeviceItem last = device("Gun");
+                for (int i = 0; i < 6; i++) {
+                    Kind kind = i % 3 == 2 ? Kind.COUNTER : Kind.ANALYZER;
+                    DeviceItem next = bench.place(kind, 4 + 15 * random.nextDouble(), 2 + 10 * random.nextDouble());
+                    if (last.kind() != Kind.COUNTER) {
+                        bench.connect(last, last.ports().get(random.nextInt(last.ports().size())), next);
+                    }
+                    last = next;
+                }
+                bench.send(100);
+                assertNothingIsCovered();
+            }
+        });
+    }
+
+    private List<StopLabels.Label> labels() {
+        return StopLabels.layout(bench, view.container());
+    }
+
+    private void assertNothingIsCovered() {
+        List<StopLabels.Label> labels = labels();
+        long expected = bench.devices().stream()
+                .mapToLong(d -> bench.stops(d).stream().filter(p -> !d.stopText(p).isEmpty()).count()).sum();
+        assertEquals(expected, labels.size());
+        java.awt.Rectangle bounds = new java.awt.Rectangle(view.container().getComponent().getSize());
+        for (StopLabels.Label label : labels) {
+            if (label.hidden()) {
+                // The mark may be on its own device but not under another.
+                for (DeviceItem device : bench.devices()) {
+                    assertTrue(device == label.device() || device.crowds(label.device())
+                            || !device.getBounds(view.container()).intersects(label.box()));
+                }
+                continue;
+            }
+            assertTrue(bounds.contains(label.box()));
+            for (DeviceItem device : bench.devices()) {
+                assertFalse(device.space(view.container()).intersects(label.box()), device.getDisplayName());
+            }
+            for (StopLabels.Label other : labels) {
+                assertFalse(label.box().intersects(other.bar()));
+                assertTrue(other == label || other.hidden() || !label.box().intersects(other.box()));
+            }
+        }
+    }
+
+    private String tipAt(Point p) {
+        mouse(MouseEvent.MOUSE_MOVED, p);
+        return ((javax.swing.JComponent) view.container().getComponent()).getToolTipText();
     }
 
     // ----------------------------------------------------------------- helpers

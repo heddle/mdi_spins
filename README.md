@@ -79,8 +79,8 @@ The app does not ask about unsaved experiments when you quit.
   no room.
 - An output with no wire ends in a **beam stop**, a small dark bar with the share
   of the atoms that end there and the theory in brackets. The final counters and
-  the stops add up to 100%. If there is no room for the numbers, point at the
-  output to read them.
+  the stops add up to 100%. The numbers go where there is room. If there is
+  none, three dots take their place: point at them to read the numbers.
 - A counter can go anywhere. Connect its output and it counts atoms and passes
   them on.
 - Select a device to change its settings in the panel. Double-click an analyzer

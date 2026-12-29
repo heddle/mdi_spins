@@ -52,8 +52,9 @@ final class BenchViewInfo extends SpinsInfo {
                         "The green bar in a counter is its share of the atoms, with the standard error. The orange "
                                 + "line is the theory. Turn off \"Show theory\" to hide every prediction.",
                         "The numbers at a beam stop are the share of the atoms that end there, with the theory in "
-                                + "brackets. The final counters and the stops add up to 100%. If there is no room for "
-                                + "the numbers, point at the output to read them.",
+                                + "brackets. The final counters and the stops add up to 100%. They go where there is "
+                                + "room. If there is none, three dots take their place: point at them to read the "
+                                + "numbers.",
                         "\"Not counted\" is the number of atoms that no counter recorded. An atom can pass through a "
                                 + "counter and then end at a stop, so the stops can hold more than that.",
                         "Counts start again from zero when the experiment changes, but not when a device is only "

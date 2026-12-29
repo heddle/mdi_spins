@@ -170,8 +170,13 @@ final class DeviceArt {
                 r.height * 0.34f);
         String share = any ? percent(fraction) : "";
         String predicted = Double.isNaN(theory) ? "" : "theory " + percent(theory);
-        center(g, share + (share.isEmpty() || predicted.isEmpty() ? "" : ", ") + predicted, r.getCenterX(),
-                r.y + r.height * 0.54, r.height * 0.2f);
+        String both = share + (share.isEmpty() || predicted.isEmpty() ? "" : ", ") + predicted;
+        float size = r.height * 0.2f;
+        if (g.getFontMetrics(font(Math.max(8, size), Font.BOLD)).stringWidth(both) > r.width - 4) {
+            // Small text cannot shrink with the counter, so say it in fewer words, as at a beam stop.
+            both = stopText(any ? fraction : Double.NaN, theory);
+        }
+        center(g, both, r.getCenterX(), r.y + r.height * 0.54, size);
     }
 
     /**
@@ -202,15 +207,25 @@ final class DeviceArt {
         return Double.isNaN(theory) ? "" : "(" + percent(theory) + ")";
     }
 
-    /** Where the text of a beam stop goes. */
-    static Rectangle stopLabel(Graphics2D g, Point output, double unit, String text) {
-        FontMetrics metrics = g.getFontMetrics(stopFont(unit));
-        int height = metrics.getAscent() + metrics.getDescent();
-        return new Rectangle((int) Math.round(output.x + (STUB + 0.13) * unit), output.y - height / 2,
-                metrics.stringWidth(text), height);
+    /** The place that the bar of a beam stop takes up. */
+    static Rectangle stopBar(Point output, double unit) {
+        double width = Math.max(3, 0.1 * unit);
+        return new Rectangle2D.Double(output.x + STUB * unit - width / 2, output.y - 0.2 * unit, width, 0.4 * unit)
+                .getBounds();
     }
 
-    static void drawStopText(Graphics2D g, Rectangle r, double unit, double share, double theory, Color bench) {
+    /** A share written out, or a longer one if it has fewer than two digits before the point. */
+    static String longer(double share, String form) {
+        return String.format(form, share < 0.0995 ? "00.0%" : percent(share));
+    }
+
+    /**
+     * Writes the numbers of a beam stop.
+     *
+     * @param stacked whether the theory goes under the share instead of after it
+     */
+    static void drawStopText(Graphics2D g, Rectangle r, double unit, double share, double theory, boolean stacked,
+            Color bench) {
         // Lets the numbers be read where a wire runs behind them.
         g.setColor(new Color(bench.getRed(), bench.getGreen(), bench.getBlue(), 215));
         g.fillRoundRect(r.x - 2, r.y, r.width + 4, r.height, 6, 6);
@@ -218,13 +233,34 @@ final class DeviceArt {
         FontMetrics metrics = g.getFontMetrics();
         int y = r.y + metrics.getAscent();
         String measured = measured(share, theory);
+        String predicted = predicted(theory);
         g.setColor(COUNTER);
-        g.drawString(measured, r.x, y);
-        g.setColor(THEORY);
-        g.drawString(predicted(theory), r.x + metrics.stringWidth(measured), y);
+        if (stacked) {
+            measured = measured.trim();
+            g.drawString(measured, r.x + (r.width - metrics.stringWidth(measured)) / 2, y);
+            g.setColor(THEORY);
+            g.drawString(predicted, r.x + (r.width - metrics.stringWidth(predicted)) / 2, y + r.height / 2);
+        } else {
+            g.drawString(measured, r.x, y);
+            g.setColor(THEORY);
+            g.drawString(predicted, r.x + metrics.stringWidth(measured), y);
+        }
     }
 
-    private static Font stopFont(double unit) {
+    /** Three dots in a row or a column, which say that there is more to read here than there is room for. */
+    static void drawMore(Graphics2D g, Rectangle r) {
+        int length = Math.max(r.width, r.height);
+        double size = Math.max(2.5, Math.min(Math.min(r.width, r.height) * 0.7, length / 5.0));
+        double across = r.width > r.height ? length / 3.0 : 0;
+        double down = r.width > r.height ? 0 : length / 3.0;
+        g.setColor(THEORY);
+        for (int i = -1; i <= 1; i++) {
+            g.fill(new java.awt.geom.Ellipse2D.Double(r.getCenterX() + i * across - size / 2,
+                    r.getCenterY() + i * down - size / 2, size, size));
+        }
+    }
+
+    static Font stopFont(double unit) {
         return font((float) Math.max(8, 0.28 * unit), Font.PLAIN);
     }
 
