@@ -9,6 +9,14 @@ Build an experiment from analyzers, magnets and counters, send atoms through it
 one at a time or by the thousand, and compare the counts with theory. Eleven
 labs lead from splitting a beam to the three states of SU(3).
 
+## For a class
+
+A [four-page primer](https://github.com/heddle/mdi_spins/raw/main/docs/primer/MDI-Spins-Primer.pdf)
+(PDF) takes students from installing Java to their first interference
+experiment. It follows Experiments 1 to 4 in Chapter 1 of McIntyre's *Quantum
+Mechanics*. There is also a [Word file](https://github.com/heddle/mdi_spins/raw/main/docs/primer/MDI-Spins-Primer.docx)
+to adapt for your own course.
+
 ## Run the prebuilt download
 
 [Download the latest runnable ZIP](https://github.com/heddle/mdi_spins/releases/latest/download/mdi_spins-runnable.zip) · [Release notes](https://github.com/heddle/mdi_spins/releases/latest).
