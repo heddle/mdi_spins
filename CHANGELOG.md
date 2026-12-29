@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-29
+
 - The numbers at a beam stop no longer vanish when a device is in the way. They go
   one above the other, or under or over the stop or its device, wherever there is
   room. If there is none, three dots show that there is something to read: point at
